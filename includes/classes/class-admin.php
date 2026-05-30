@@ -58,6 +58,7 @@ if ( ! class_exists( 'Admin' ) ) {
 			add_action( 'add_meta_boxes_stb-tournament', array( $this, 'add_meta_boxes' ) );
 			add_action( 'admin_post_stb-activate-license', array( $this, 'activate_license' ) );
 			add_action( 'admin_post_stb-save-settings', array( $this, 'save_settings' ) );
+			add_action( 'admin_post_stb-save-results', array( $this, 'save_results' ) );
 
 			add_filter( 'views_edit-stb-tournament', array( $this, 'edit_view_filter' ) );
 			add_filter( 'manage_edit-stb-tournament_sortable_columns', array( $this, 'sortable_columns' ) );
@@ -153,6 +154,16 @@ if ( ! class_exists( 'Admin' ) ) {
 		 * @since 1.1.0
 		 */
 		public function enqueue_scripts( $hook_suffix ) {
+			if ( in_array( $hook_suffix, array( 'admin_page_manage_tournament_results', 'null_page_manage_tournament_results' ), true ) ) {
+				wp_enqueue_media();
+
+				wp_register_style( 'stb_admin_css', plugins_url( '../../css/admin.css', __FILE__ ), false, SIMPLE_TOURNAMENT_BRACKETS_VERSION );
+				wp_enqueue_style( 'stb_admin_css' );
+
+				wp_register_script( 'stb_admin', plugins_url( '../../js/admin.js', __FILE__ ), array( 'jquery' ), SIMPLE_TOURNAMENT_BRACKETS_VERSION, true );
+				wp_enqueue_script( 'stb_admin' );
+			}
+
 			if ( 'edit.php' === $hook_suffix ) {
 				$screen = get_current_screen();
 
@@ -191,6 +202,15 @@ if ( ! class_exists( 'Admin' ) ) {
 				'manage_stb',
 				'seed_tournament',
 				array( $this, 'seed_tournament' )
+			);
+
+			add_submenu_page(
+				'null',
+				esc_html__( 'Manage Results', 'simple-tournament-brackets' ),
+				esc_html__( 'Manage Results', 'simple-tournament-brackets' ),
+				'manage_stb',
+				'manage_tournament_results',
+				array( $this, 'manage_tournament_results' )
 			);
 
 			add_submenu_page(
@@ -313,6 +333,318 @@ if ( ! class_exists( 'Admin' ) ) {
 				<div class="clear"></div>
 			</div>
 			<?php
+		}
+
+		/**
+		 * Returns the calculated round and match number for each match id.
+		 *
+		 * @param array $match_data Tournament match data.
+		 *
+		 * @return array
+		 */
+		private function get_match_positions( $match_data ) {
+			$positions             = array();
+			$total_rounds          = isset( $match_data['rounds'] ) ? intval( $match_data['rounds'] ) : 0;
+			$current_round_matches = pow( 2, $total_rounds - 1 );
+			$match_id              = 0;
+
+			for ( $round = 1; $round <= $total_rounds; $round++ ) {
+				for ( $spot = 0; $spot < $current_round_matches; $spot++ ) {
+					$positions[ $match_id ] = array(
+						'round' => $round,
+						'match' => $match_id + 1,
+					);
+					++$match_id;
+				}
+				$current_round_matches = $current_round_matches / 2;
+			}
+
+			return $positions;
+		}
+
+		/**
+		 * Gets the selected winner for a match, including older data that only stored winners in the next match.
+		 *
+		 * @param array   $matches Match collection.
+		 * @param integer $match_id Match id.
+		 * @param integer $competitor_count Competitor count.
+		 *
+		 * @return integer|null
+		 */
+		private function get_match_winner_id( $matches, $match_id, $competitor_count ) {
+			if ( isset( $matches[ $match_id ]['winner_id'] ) ) {
+				return intval( $matches[ $match_id ]['winner_id'] );
+			}
+
+			$next_spots = stb_calculate_next_spots( $competitor_count );
+			if ( ! isset( $next_spots[ $match_id ] ) || ! isset( $matches[ $next_spots[ $match_id ] ] ) ) {
+				return null;
+			}
+
+			$side = ( $match_id % 2 ) ? 'two_id' : 'one_id';
+			return isset( $matches[ $next_spots[ $match_id ] ][ $side ] ) ? intval( $matches[ $next_spots[ $match_id ] ][ $side ] ) : null;
+		}
+
+		/**
+		 * Displays the graphical result manager.
+		 *
+		 * @since 1.3.2
+		 */
+		public function manage_tournament_results() {
+			$id = isset( $_REQUEST['id'] ) ? intval( wp_unslash( $_REQUEST['id'] ) ) : false;
+
+			check_admin_referer( 'manage-tournament-results_' . $id );
+
+			if ( ! $id || 'stb-tournament' !== get_post_type( $id ) ) {
+				wp_safe_redirect( admin_url( 'edit.php?post_type=stb-tournament' ) );
+				exit;
+			}
+
+			$status     = get_post_meta( $id, 'stb_status', true );
+			$match_data = get_post_meta( $id, 'stb_match_data', true );
+
+			?>
+			<div class="wrap">
+				<h1 class="wp-heading-inline"><?php echo esc_html( sprintf( __( 'Manage Results: %s', 'simple-tournament-brackets' ), get_the_title( $id ) ) ); ?></h1>
+				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=stb-tournament' ) ); ?>" class="page-title-action"><?php esc_html_e( 'Back to Tournaments', 'simple-tournament-brackets' ); ?></a>
+				<hr class="wp-header-end">
+
+				<?php if ( ! in_array( $status, array( 'in_progress', 'finished' ), true ) || ! is_array( $match_data ) || ! isset( $match_data['competitors'], $match_data['matches'] ) ) : ?>
+					<div class="notice notice-warning">
+						<p><?php esc_html_e( 'Start this tournament before managing results.', 'simple-tournament-brackets' ); ?></p>
+					</div>
+				<?php else : ?>
+					<?php
+					$competitors      = $match_data['competitors'];
+					$matches          = $match_data['matches'];
+					$positions        = $this->get_match_positions( $match_data );
+					$competitor_count = count( $competitors );
+					?>
+					<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" class="stb-results-form">
+						<input type="hidden" name="action" value="stb-save-results">
+						<input type="hidden" name="id" value="<?php echo intval( $id ); ?>">
+						<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'stb-save-results_' . $id ) ); ?>">
+
+						<h2><?php esc_html_e( 'Teams', 'simple-tournament-brackets' ); ?></h2>
+						<div class="stb-team-editor-grid">
+							<?php foreach ( $competitors as $competitor ) : ?>
+								<?php
+								$competitor_id = isset( $competitor['id'] ) ? intval( $competitor['id'] ) : 0;
+								$players       = isset( $competitor['players'] ) ? $competitor['players'] : '';
+								$logo_id       = isset( $competitor['logo_id'] ) ? intval( $competitor['logo_id'] ) : 0;
+								$logo_src      = $logo_id ? wp_get_attachment_image_url( $logo_id, 'thumbnail' ) : '';
+								?>
+								<section class="stb-team-card">
+									<h3><?php echo esc_html( $competitor['name'] ); ?></h3>
+									<div class="stb-team-logo-control">
+										<div class="stb-team-logo-preview">
+											<?php if ( $logo_src ) : ?>
+												<img src="<?php echo esc_url( $logo_src ); ?>" alt="">
+											<?php endif; ?>
+										</div>
+										<input
+											type="hidden"
+											class="stb-team-logo-id"
+											name="team_logos[<?php echo intval( $competitor_id ); ?>]"
+											value="<?php echo intval( $logo_id ); ?>">
+										<button type="button" class="button stb-select-team-logo"><?php esc_html_e( 'Select Logo', 'simple-tournament-brackets' ); ?></button>
+										<button type="button" class="button stb-remove-team-logo"><?php esc_html_e( 'Remove Logo', 'simple-tournament-brackets' ); ?></button>
+									</div>
+									<label class="stb-team-players">
+										<span><?php esc_html_e( 'Players', 'simple-tournament-brackets' ); ?></span>
+										<textarea
+											name="team_players[<?php echo intval( $competitor_id ); ?>]"
+											rows="4"
+											placeholder="<?php esc_attr_e( 'Optional, one player per line.', 'simple-tournament-brackets' ); ?>"><?php echo esc_textarea( $players ); ?></textarea>
+									</label>
+								</section>
+							<?php endforeach; ?>
+						</div>
+
+						<h2><?php esc_html_e( 'Matches', 'simple-tournament-brackets' ); ?></h2>
+						<div class="stb-results-board">
+							<?php for ( $round = 1; $round <= intval( $match_data['rounds'] ); $round++ ) : ?>
+								<section class="stb-results-round">
+									<h2><?php echo esc_html( sprintf( __( 'Round %d', 'simple-tournament-brackets' ), $round ) ); ?></h2>
+									<?php foreach ( $positions as $match_id => $position ) : ?>
+										<?php
+										if ( $round !== $position['round'] ) {
+											continue;
+										}
+
+										$match     = isset( $matches[ $match_id ] ) ? $matches[ $match_id ] : array(
+											'id'     => $match_id,
+											'one_id' => null,
+											'two_id' => null,
+										);
+										$winner_id = $this->get_match_winner_id( $matches, $match_id, $competitor_count );
+										$result    = isset( $match['result'] ) ? $match['result'] : '';
+										$one_id    = isset( $match['one_id'] ) ? $match['one_id'] : null;
+										$two_id    = isset( $match['two_id'] ) ? $match['two_id'] : null;
+										?>
+										<div class="stb-result-card">
+											<h3><?php echo esc_html( sprintf( __( 'Match %d', 'simple-tournament-brackets' ), $position['match'] ) ); ?></h3>
+											<div class="stb-result-competitors">
+												<label class="stb-result-option stb-result-option-empty">
+													<input
+														type="radio"
+														name="winners[<?php echo intval( $match_id ); ?>]"
+														value=""
+														<?php checked( null, $winner_id ); ?>>
+													<span><?php esc_html_e( 'No winner yet', 'simple-tournament-brackets' ); ?></span>
+												</label>
+												<?php foreach ( array( $one_id, $two_id ) as $competitor_id ) : ?>
+													<?php if ( null === $competitor_id || ! isset( $competitors[ $competitor_id ] ) ) : ?>
+														<div class="stb-result-empty"><?php esc_html_e( 'Opponent not decided', 'simple-tournament-brackets' ); ?></div>
+													<?php else : ?>
+														<label class="stb-result-option">
+															<input
+																type="radio"
+																name="winners[<?php echo intval( $match_id ); ?>]"
+																value="<?php echo intval( $competitor_id ); ?>"
+																<?php checked( $winner_id, $competitor_id ); ?>>
+															<span><?php echo esc_html( $competitors[ $competitor_id ]['name'] ); ?></span>
+														</label>
+													<?php endif; ?>
+												<?php endforeach; ?>
+											</div>
+											<label class="stb-result-score">
+												<span><?php esc_html_e( 'Result', 'simple-tournament-brackets' ); ?></span>
+												<input
+													type="text"
+													name="results[<?php echo intval( $match_id ); ?>]"
+													value="<?php echo esc_attr( $result ); ?>"
+													placeholder="<?php esc_attr_e( 'Optional, e.g. 3-5', 'simple-tournament-brackets' ); ?>">
+											</label>
+										</div>
+									<?php endforeach; ?>
+								</section>
+							<?php endfor; ?>
+						</div>
+
+						<p class="submit">
+							<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Results', 'simple-tournament-brackets' ); ?></button>
+						</p>
+					</form>
+				<?php endif; ?>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Saves the graphical result manager form.
+		 *
+		 * @since 1.3.2
+		 */
+		public function save_results() {
+			$id = isset( $_POST['id'] ) ? intval( wp_unslash( $_POST['id'] ) ) : 0;
+
+			check_admin_referer( 'stb-save-results_' . $id );
+
+			if ( ! current_user_can( 'manage_stb' ) ) {
+				wp_die( esc_html__( 'You do not have permission to manage tournament results.', 'simple-tournament-brackets' ), 403 );
+			}
+
+			$match_data = get_post_meta( $id, 'stb_match_data', true );
+			if ( 0 >= $id || ! in_array( get_post_meta( $id, 'stb_status', true ), array( 'in_progress', 'finished' ), true ) || ! is_array( $match_data ) || ! isset( $match_data['competitors'], $match_data['matches'] ) ) {
+				wp_safe_redirect( admin_url( 'edit.php?post_type=stb-tournament' ) );
+				exit;
+			}
+
+			$submitted_results = isset( $_POST['results'] ) && is_array( $_POST['results'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['results'] ) ) : array();
+			$submitted_players = isset( $_POST['team_players'] ) && is_array( $_POST['team_players'] ) ? array_map( 'sanitize_textarea_field', wp_unslash( $_POST['team_players'] ) ) : array();
+			$submitted_logos   = isset( $_POST['team_logos'] ) && is_array( $_POST['team_logos'] ) ? array_map( 'intval', wp_unslash( $_POST['team_logos'] ) ) : array();
+			$submitted_winners = array();
+			if ( isset( $_POST['winners'] ) && is_array( $_POST['winners'] ) ) {
+				foreach ( wp_unslash( $_POST['winners'] ) as $match_id => $winner_id ) {
+					$submitted_winners[ intval( $match_id ) ] = '' === $winner_id ? null : intval( $winner_id );
+				}
+			}
+			$competitor_count  = count( $match_data['competitors'] );
+			$total_matches     = pow( 2, intval( $match_data['rounds'] ) ) - 1;
+			$first_round_count = pow( 2, intval( $match_data['rounds'] ) - 1 );
+			$next_spots        = stb_calculate_next_spots( $competitor_count );
+			$rebuilt_matches   = array();
+
+			foreach ( $match_data['competitors'] as $competitor_id => $competitor ) {
+				$competitor_id = intval( $competitor_id );
+
+				if ( isset( $submitted_players[ $competitor_id ] ) && '' !== trim( $submitted_players[ $competitor_id ] ) ) {
+					$match_data['competitors'][ $competitor_id ]['players'] = $submitted_players[ $competitor_id ];
+				} else {
+					unset( $match_data['competitors'][ $competitor_id ]['players'] );
+				}
+
+				if ( isset( $submitted_logos[ $competitor_id ] ) && 0 < intval( $submitted_logos[ $competitor_id ] ) ) {
+					$match_data['competitors'][ $competitor_id ]['logo_id'] = intval( $submitted_logos[ $competitor_id ] );
+				} else {
+					unset( $match_data['competitors'][ $competitor_id ]['logo_id'] );
+				}
+			}
+
+			for ( $match_id = 0; $match_id <= $total_matches; $match_id++ ) {
+				$rebuilt_matches[ $match_id ] = array(
+					'id'     => $match_id,
+					'one_id' => null,
+					'two_id' => null,
+					'status' => 'undetermined',
+				);
+			}
+
+			for ( $match_id = 0; $match_id < $first_round_count; $match_id++ ) {
+				if ( isset( $match_data['matches'][ $match_id ] ) ) {
+					$rebuilt_matches[ $match_id ] = array_merge( $rebuilt_matches[ $match_id ], $match_data['matches'][ $match_id ] );
+				}
+			}
+
+			for ( $match_id = 0; $match_id < $total_matches; $match_id++ ) {
+				if ( ! isset( $rebuilt_matches[ $match_id ] ) ) {
+					continue;
+				}
+
+				$one_id    = $rebuilt_matches[ $match_id ]['one_id'];
+				$two_id    = $rebuilt_matches[ $match_id ]['two_id'];
+				$winner_id = isset( $submitted_winners[ $match_id ] ) ? intval( $submitted_winners[ $match_id ] ) : null;
+				$result    = isset( $submitted_results[ $match_id ] ) ? trim( $submitted_results[ $match_id ] ) : '';
+
+				unset( $rebuilt_matches[ $match_id ]['winner_id'], $rebuilt_matches[ $match_id ]['result'] );
+
+				if ( null === $winner_id && ( null === $one_id xor null === $two_id ) ) {
+					$winner_id = null === $one_id ? $two_id : $one_id;
+				}
+
+				if ( null === $winner_id || ! in_array( $winner_id, array( $one_id, $two_id ), true ) ) {
+					continue;
+				}
+
+				$rebuilt_matches[ $match_id ]['winner_id'] = $winner_id;
+				if ( '' !== $result ) {
+					$rebuilt_matches[ $match_id ]['result'] = $result;
+				}
+
+				if ( isset( $next_spots[ $match_id ] ) ) {
+					$next_match_id = $next_spots[ $match_id ];
+					$side          = ( $match_id % 2 ) ? 'two_id' : 'one_id';
+
+					if ( ! isset( $rebuilt_matches[ $next_match_id ] ) ) {
+						$rebuilt_matches[ $next_match_id ] = array(
+							'id'     => $next_match_id,
+							'one_id' => null,
+							'two_id' => null,
+							'status' => 'undetermined',
+						);
+					}
+
+					$rebuilt_matches[ $next_match_id ][ $side ]    = $winner_id;
+					$rebuilt_matches[ $next_match_id ]['status'] = 'scheduled';
+				}
+			}
+
+			$match_data['matches'] = $rebuilt_matches;
+			update_post_meta( $id, 'stb_match_data', $match_data );
+
+			wp_safe_redirect( admin_url( 'admin.php?page=manage_tournament_results&id=' . $id . '&_wpnonce=' . wp_create_nonce( 'manage-tournament-results_' . $id ) ) );
+			exit;
 		}
 
 		/**
@@ -808,8 +1140,9 @@ if ( ! class_exists( 'Admin' ) ) {
 					echo esc_html( ucwords( str_replace( '_', ' ', get_post_meta( $post_id, $column, true ) ) ) );
 					break;
 				case 'stb_shortcode':
-					echo '<span class="stb-shortcode stb-tooltip" title="' . esc_html__( 'Click to copy shortcode.', 'simple-tournament-brackets' ) . '"><span class="stb-tooltip-text">' . esc_html__( 'Copied!', 'simple-tournament-brackets' ) . '</span>[simple-tournament-brackets tournament_id="' . intval( $post_id ) . '"]</span><br>';
-					echo '<span class="stb-shortcode stb-tooltip" title="' . esc_html__( 'Click to copy shortcode.', 'simple-tournament-brackets' ) . '"><span class="stb-tooltip-text">' . esc_html__( 'Copied!', 'simple-tournament-brackets' ) . '</span>[simple-tournament-brackets-match-list tournament_id="' . intval( $post_id ) . '"]</span>';
+					echo '<span class="stb-shortcode stb-tooltip" title="' . esc_html__( 'Click to copy shortcode.', 'simple-tournament-brackets' ) . '"><span class="stb-tooltip-text">' . esc_html__( 'Copied!', 'simple-tournament-brackets' ) . '</span>[turnamentmanager tournament_id="' . intval( $post_id ) . '"]</span><br>';
+					echo '<span class="stb-shortcode stb-tooltip" title="' . esc_html__( 'Click to copy shortcode.', 'simple-tournament-brackets' ) . '"><span class="stb-tooltip-text">' . esc_html__( 'Copied!', 'simple-tournament-brackets' ) . '</span>[turnamentmanager-match-list tournament_id="' . intval( $post_id ) . '"]</span><br>';
+					echo '<span class="stb-shortcode stb-tooltip" title="' . esc_html__( 'Click to copy shortcode.', 'simple-tournament-brackets' ) . '"><span class="stb-tooltip-text">' . esc_html__( 'Copied!', 'simple-tournament-brackets' ) . '</span>[turnamentmanager-teams tournament_id="' . intval( $post_id ) . '"]</span>';
 					break;
 			}
 		}
@@ -862,10 +1195,10 @@ if ( ! class_exists( 'Admin' ) ) {
 
 				switch ( $status ) {
 					case 'finished':
-						$new_actions = array( 'reset' );
+						$new_actions = array( 'manage_results', 'reset' );
 						break;
 					case 'in_progress':
-						$new_actions = array( 'reset', 'finish' );
+						$new_actions = array( 'manage_results', 'reset', 'finish' );
 						break;
 					case 'open':
 					default:
@@ -875,6 +1208,7 @@ if ( ! class_exists( 'Admin' ) ) {
 
 				$action_links = array(
 					'start'  => '<a href="' . admin_url( 'admin.php?page=seed_tournament&id=' . $post_id . '&_wpnonce=' . wp_create_nonce( 'seed-tournament_' . $post_id ) ) . '">' . esc_html__( 'Start', 'simple-tournament-brackets' ) . '</a>',
+					'manage_results' => '<a href="' . admin_url( 'admin.php?page=manage_tournament_results&id=' . $post_id . '&_wpnonce=' . wp_create_nonce( 'manage-tournament-results_' . $post_id ) ) . '">' . esc_html__( 'Manage Results', 'simple-tournament-brackets' ) . '</a>',
 					'reset'  => '<a href="' . admin_url( 'admin-post.php?action=reset_tournament&id=' . $post_id . '&_wpnonce=' . wp_create_nonce( 'reset-tournament_' . $post_id ) ) . '">' . esc_html__( 'Reset', 'simple-tournament-brackets' ) . '</a>',
 					'finish' => '<a href="' . admin_url( 'admin-post.php?action=finish_tournament&id=' . $post_id . '&_wpnonce=' . wp_create_nonce( 'finish-tournament_' . $post_id ) ) . '">' . esc_html__( 'Finish', 'simple-tournament-brackets' ) . '</a>',
 				);

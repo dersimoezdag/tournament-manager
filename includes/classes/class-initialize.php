@@ -208,6 +208,11 @@ if ( ! class_exists( 'Initialize' ) ) {
 								'type'        => 'integer',
 								'required'    => true,
 							),
+							'result'        => array(
+								'description' => esc_html__( 'Optional result for the match.', 'simple-tournament-brackets' ),
+								'type'        => 'string',
+								'required'    => false,
+							),
 						),
 					),
 				)
@@ -331,6 +336,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 
 			$match_id   = $request['id'];
 			$winner_id  = $request['winner_id'];
+			$result     = isset( $request['result'] ) ? sanitize_text_field( $request['result'] ) : '';
 			$status     = get_post_meta( $request['tournament_id'], 'stb_status', true );
 			$match_data = get_post_meta( $request['tournament_id'], 'stb_match_data', true );
 
@@ -401,6 +407,13 @@ if ( ! class_exists( 'Initialize' ) ) {
 					}
 
 					$matches[ $next_match_id ][ $side ] = $winner_id;
+				}
+
+				$matches[ $match_id ]['winner_id'] = $winner_id;
+				if ( '' !== $result ) {
+					$matches[ $match_id ]['result'] = $result;
+				} else {
+					unset( $matches[ $match_id ]['result'] );
 				}
 
 				$match_data['matches'] = $matches;

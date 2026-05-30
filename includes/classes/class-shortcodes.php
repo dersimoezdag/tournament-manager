@@ -31,8 +31,9 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 		 */
 		public function __construct() {
 			$shortcodes = array(
-				'simple-tournament-brackets'            => 'brackets',
-				'simple-tournament-brackets-match-list' => 'match_list',
+				'turnamentmanager'            => 'brackets',
+				'turnamentmanager-match-list' => 'match_list',
+				'turnamentmanager-teams'      => 'teams',
 			);
 
 			foreach ( $shortcodes as $shortcode => $function ) {
@@ -78,7 +79,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			$options = array(
 				'ajax_url'         => admin_url( 'admin-ajax.php' ),
 				'site_url'         => get_rest_url( null, 'wp/v2/stb-tournament' ),
-				'can_edit_matches' => current_user_can( 'manage_stb' ),
+				'can_edit_matches' => false,
 				'language'         => array(
 					'error'   => esc_html__( 'An error occurred.', 'simple-tournament-brackets' ),
 					'rounds'  => $round_language,
@@ -226,6 +227,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				'round'       => __( 'Round', 'simple-tournament-brackets' ),
 				'match'       => __( 'Match', 'simple-tournament-brackets' ),
 				'competitors' => __( 'Competitors', 'simple-tournament-brackets' ),
+				'result'      => __( 'Result', 'simple-tournament-brackets' ),
 			);
 
 			/**
@@ -277,6 +279,72 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 
 			$html .= '</tbody>';
 			$html .= '</table>';
+
+			return $html;
+		}
+
+		/**
+		 * Shortcode to create a team table with logos and player lists.
+		 *
+		 * @param array $attributes Shortcode attributes.
+		 *
+		 * @return string
+		 */
+		public function teams( $attributes = array() ) {
+
+			$attributes = array_change_key_case( (array) $attributes, CASE_LOWER );
+
+			if ( ! isset( $attributes['tournament_id'] ) ) {
+				return '';
+			}
+
+			if ( ( 'publish' !== get_post_status( $attributes['tournament_id'] ) ) || ( 'stb-tournament' !== get_post_type( $attributes['tournament_id'] ) ) ) {
+				return '';
+			}
+
+			$match_data = get_post_meta( $attributes['tournament_id'], 'stb_match_data', true );
+			if ( ! is_array( $match_data ) || ! isset( $match_data['competitors'] ) || ! is_array( $match_data['competitors'] ) ) {
+				return '';
+			}
+
+			wp_register_style( 'simple-tournament-brackets-style', plugins_url( '../../css/main.css', __FILE__ ), array(), SIMPLE_TOURNAMENT_BRACKETS_VERSION );
+			wp_enqueue_style( 'simple-tournament-brackets-style' );
+
+			$html  = sprintf( '<table id="turnamentmanager-teams-%d" class="turnamentmanager-teams-table" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
+			$html .= '<thead><tr>';
+			$html .= '<th class="turnamentmanager-teams-logo">' . esc_html__( 'Logo', 'simple-tournament-brackets' ) . '</th>';
+			$html .= '<th class="turnamentmanager-teams-team">' . esc_html__( 'Team', 'simple-tournament-brackets' ) . '</th>';
+			$html .= '<th class="turnamentmanager-teams-players">' . esc_html__( 'Players', 'simple-tournament-brackets' ) . '</th>';
+			$html .= '</tr></thead><tbody>';
+
+			foreach ( $match_data['competitors'] as $competitor ) {
+				$team_name = isset( $competitor['name'] ) ? $competitor['name'] : '';
+				$players   = isset( $competitor['players'] ) ? trim( $competitor['players'] ) : '';
+				$logo_id   = isset( $competitor['logo_id'] ) ? intval( $competitor['logo_id'] ) : 0;
+
+				$html .= '<tr>';
+				$html .= '<td class="turnamentmanager-teams-logo">';
+				if ( 0 < $logo_id ) {
+					$html .= wp_get_attachment_image( $logo_id, 'thumbnail', false, array( 'class' => 'turnamentmanager-team-logo' ) );
+				}
+				$html .= '</td>';
+				$html .= '<td class="turnamentmanager-teams-team">' . esc_html( $team_name ) . '</td>';
+				$html .= '<td class="turnamentmanager-teams-players">';
+				if ( '' !== $players ) {
+					$html .= '<ul>';
+					foreach ( preg_split( '/\r\n|[\r\n]/', $players ) as $player ) {
+						$player = trim( $player );
+						if ( '' !== $player ) {
+							$html .= '<li>' . esc_html( $player ) . '</li>';
+						}
+					}
+					$html .= '</ul>';
+				}
+				$html .= '</td>';
+				$html .= '</tr>';
+			}
+
+			$html .= '</tbody></table>';
 
 			return $html;
 		}

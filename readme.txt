@@ -1,5 +1,5 @@
 === TurnamentManager ===
-Contributors: messyhair66
+Contributors: DersimOezdag
 Tags: tournament, bracket, bracket-generator, esports
 Requires at least: 4.7
 Tested up to: 6.9.1
@@ -24,9 +24,11 @@ Display tournament brackets on any page using a shortcode. Supports manual seedi
 
 Perfect for sports leagues, gaming communities, corporate events, educational competitions, and any scenario where you need to showcase tournament progression in a professional, engaging format.
 
-You can display the brackets on any page using the `[simple-tournament-brackets tournament_id="$id"]` shortcode where **$id** corresponds to the *post_id* of the created tournament. For example, if the post_id for a tournament you want to display is 2025, then you should use the shortcode `[simple-tournament-brackets tournament_id="2025"]`. The shortcode to use is also displayed for each tournament on the WordPress backend **All Tournaments** page.
+You can display the brackets on any page using the `[turnamentmanager tournament_id="$id"]` shortcode where **$id** corresponds to the *post_id* of the created tournament. For example, if the post_id for a tournament you want to display is 2025, then you should use the shortcode `[turnamentmanager tournament_id="2025"]`. The shortcode to use is also displayed for each tournament on the WordPress backend **All Tournaments** page.
 
-You can display a list of tournament matches on any page using the `[simple-tournament-brackets-match-list tournament_id="$id"]` shortcode where **$id** corresponds to the *post_id* of the created tournament. For example, if the post_id for the match list you want to display is 66, then you should use the shortcode `[simple-tournament-brackets-match-list tournament_id="66"]`. The shortcode to use is also displayed for each tournament on the WordPress backend **All Tournaments** page.
+You can display a list of tournament matches on any page using the `[turnamentmanager-match-list tournament_id="$id"]` shortcode where **$id** corresponds to the *post_id* of the created tournament. For example, if the post_id for the match list you want to display is 66, then you should use the shortcode `[turnamentmanager-match-list tournament_id="66"]`. The shortcode to use is also displayed for each tournament on the WordPress backend **All Tournaments** page.
+
+You can display the tournament teams with optional logos and player lists using the `[turnamentmanager-teams tournament_id="$id"]` shortcode.
 
 Need support or have a feature request? Please reach out to us here on the WordPress.org forums or visit our website at [www.simpletournamentbrackets.com](https://www.simpletournamentbrackets.com).
 
