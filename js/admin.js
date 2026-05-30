@@ -372,6 +372,11 @@
 					var matchLabel;
 					var byeLabel;
 					var winnerLabel;
+					var progressLabel;
+					var startLabel;
+					var teamsLabel;
+					var progressSteps;
+					var renderedRounds;
 					var html;
 
 					if ( ! preview ) {
@@ -386,27 +391,35 @@
 					matchLabel = preview.dataset.matchLabel || 'Match';
 					byeLabel = preview.dataset.byeLabel || 'Bye';
 					winnerLabel = preview.dataset.winnerLabel || 'Winner';
+					progressLabel = preview.dataset.progressLabel || 'Tournament progress';
+					startLabel = preview.dataset.startLabel || 'Start';
+					teamsLabel = preview.dataset.teamsLabel || 'Teams';
+					progressSteps = [ { label: startLabel, count: teams.length } ];
+					renderedRounds = [];
 
 					if ( ! teams.length ) {
 						preview.innerHTML = '<div class="tm-round-preview-empty">' + escapeHtml( preview.dataset.noTeams || '' ) + '</div>';
 						return;
 					}
 
-					html = '<h3>' + escapeHtml( title ) + '</h3><div class="tm-round-preview-board">';
-
 					rounds.forEach( function ( round, roundIndex ) {
 						var pairings;
 						var remainingCount;
+						var advances;
+						var canConnect;
 
 						if ( 'round_robin' === round.type ) {
 							pairings = roundRobinPairings( activeTeams );
 							remainingCount = activeTeams.length;
+							advances = false;
 						} else if ( 'swiss' === round.type || 'league_round' === round.type ) {
 							pairings = rotatingPairings( activeTeams, roundIndex );
 							remainingCount = activeTeams.length;
+							advances = false;
 						} else {
 							pairings = sequentialPairings( activeTeams );
 							remainingCount = 'single_match' === round.type ? Math.max( 1, activeTeams.length - pairings.matches.length ) : Math.max( 1, Math.ceil( activeTeams.length / 2 ) );
+							advances = true;
 							activeTeams = pairings.matches.map( function ( pairing, matchIndex ) {
 								return winnerLabel + ' ' + ( matchIndex + 1 );
 							} );
@@ -416,17 +429,50 @@
 							}
 						}
 
-						html += '<section class="tm-round-preview-column">';
-						html += '<div class="tm-round-preview-head"><strong>' + escapeHtml( round.label ) + '</strong><span>' + escapeHtml( round.typeLabel ) + '</span></div>';
-						html += '<div class="tm-round-preview-count">' + escapeHtml( teamsAfterLabel ) + ': <strong>' + remainingCount + '</strong></div>';
+						canConnect = advances && roundIndex < rounds.length - 1 && pairings.matches.length > 0;
+						progressSteps.push( { label: round.label, count: remainingCount } );
+
+						renderedRounds.push( {
+							round: round,
+							pairings: pairings,
+							remainingCount: remainingCount,
+							canConnect: canConnect,
+						} );
+					} );
+
+					html = '<h3>' + escapeHtml( title ) + '</h3>';
+					html += '<div class="tm-round-preview-progress"><strong>' + escapeHtml( progressLabel ) + '</strong><div class="tm-round-preview-progress-track">';
+
+					progressSteps.forEach( function ( step ) {
+						html += '<span><em>' + escapeHtml( step.label ) + '</em><b>' + step.count + ' ' + escapeHtml( teamsLabel ) + '</b></span>';
+					} );
+
+					html += '</div></div><div class="tm-round-preview-board">';
+
+					renderedRounds.forEach( function ( rendered, renderedIndex ) {
+						var columnClass = '';
+
+						if ( renderedIndex > 0 && renderedRounds[ renderedIndex - 1 ].canConnect && renderedRounds[ renderedIndex - 1 ].pairings.matches.length > 1 ) {
+							columnClass = ' has-incoming-offset';
+						}
+
+						html += '<section class="tm-round-preview-column' + columnClass + '">';
+						html += '<div class="tm-round-preview-head"><strong>' + escapeHtml( rendered.round.label ) + '</strong><span>' + escapeHtml( rendered.round.typeLabel ) + '</span></div>';
+						html += '<div class="tm-round-preview-count">' + escapeHtml( teamsAfterLabel ) + ': <strong>' + rendered.remainingCount + '</strong></div>';
 						html += '<div class="tm-round-preview-matches">';
 
-						pairings.matches.forEach( function ( pairing, matchIndex ) {
-							html += '<article class="tm-round-preview-match"><em>' + escapeHtml( matchLabel ) + ' ' + ( matchIndex + 1 ) + '</em><span>' + escapeHtml( pairing[0] ) + '</span><span>' + escapeHtml( pairing[1] ) + '</span></article>';
+						rendered.pairings.matches.forEach( function ( pairing, matchIndex ) {
+							var connectorClass = '';
+
+							if ( rendered.canConnect ) {
+								connectorClass = ' has-connector ' + ( matchIndex % 2 ? 'connect-bottom' : 'connect-top' );
+							}
+
+							html += '<article class="tm-round-preview-match' + connectorClass + '"><em>' + escapeHtml( matchLabel ) + ' ' + ( matchIndex + 1 ) + '</em><span>' + escapeHtml( pairing[0] ) + '</span><span>' + escapeHtml( pairing[1] ) + '</span></article>';
 						} );
 
-						if ( pairings.bye ) {
-							html += '<article class="tm-round-preview-match is-bye"><em>' + escapeHtml( byeLabel ) + '</em><span>' + escapeHtml( pairings.bye ) + '</span></article>';
+						if ( rendered.pairings.bye ) {
+							html += '<article class="tm-round-preview-match is-bye"><em>' + escapeHtml( byeLabel ) + '</em><span>' + escapeHtml( rendered.pairings.bye ) + '</span></article>';
 						}
 
 						html += '</div></section>';

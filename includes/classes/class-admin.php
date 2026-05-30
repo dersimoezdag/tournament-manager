@@ -465,6 +465,9 @@ if ( ! class_exists( 'Admin' ) ) {
 					data-match-label="<?php esc_attr_e( 'Match', 'turnamentmanager' ); ?>"
 					data-bye-label="<?php esc_attr_e( 'Bye', 'turnamentmanager' ); ?>"
 					data-winner-label="<?php esc_attr_e( 'Winner', 'turnamentmanager' ); ?>"
+					data-progress-label="<?php esc_attr_e( 'Tournament progress', 'turnamentmanager' ); ?>"
+					data-start-label="<?php esc_attr_e( 'Start', 'turnamentmanager' ); ?>"
+					data-teams-label="<?php esc_attr_e( 'Teams', 'turnamentmanager' ); ?>"
 					data-no-teams="<?php esc_attr_e( 'Add teams to see the round preview.', 'turnamentmanager' ); ?>">
 				</div>
 				<script type="text/html" class="tm-round-template">

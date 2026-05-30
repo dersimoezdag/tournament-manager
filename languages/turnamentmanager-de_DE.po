@@ -599,6 +599,10 @@ msgstr "Teams nach dieser Runde"
 msgid "Add teams to see the round preview."
 msgstr "Fügen Sie Teams hinzu, um die Rundenvorschau zu sehen."
 
+#: includes/classes/class-admin.php:467
+msgid "Tournament progress"
+msgstr "Turnierfortschritt"
+
 #: includes/classes/class-admin.php:464
 msgid "Round Name"
 msgstr "Rundenname"

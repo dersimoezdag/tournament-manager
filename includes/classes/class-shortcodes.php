@@ -103,7 +103,14 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 		 * @return string
 		 */
 		private function render_round_config_match_cards( $tournament_id, $matches, $competitors ) {
-			$rounds = array();
+			$rounds         = array();
+			$progress_steps = array(
+				array(
+					'label' => __( 'Start', 'turnamentmanager' ),
+					'count' => count( $competitors ),
+				),
+			);
+			$active_count   = count( $competitors );
 
 			foreach ( $matches as $match ) {
 				$round_number = isset( $match['round_number'] ) ? intval( $match['round_number'] ) : 1;
@@ -111,6 +118,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				if ( ! isset( $rounds[ $round_number ] ) ) {
 					$rounds[ $round_number ] = array(
 						'label'   => isset( $match['round'] ) ? $match['round'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round_number ),
+						'type'    => isset( $match['match_type'] ) ? $match['match_type'] : 'knockout',
 						'matches' => array(),
 					);
 				}
@@ -120,7 +128,40 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 
 			ksort( $rounds );
 
-			$html = sprintf( '<div id="turnamentmanager-match-cards-%d" class="turnamentmanager-match-cards" data-tournament-id="%d">', intval( $tournament_id ), intval( $tournament_id ) );
+			foreach ( $rounds as $round ) {
+				$match_count = 0;
+
+				foreach ( $round['matches'] as $match ) {
+					if ( empty( $match['is_bye'] ) ) {
+						++$match_count;
+					}
+				}
+
+				if ( in_array( $round['type'], array( 'round_robin', 'swiss', 'league_round' ), true ) ) {
+					$active_count = $active_count;
+				} elseif ( 'single_match' === $round['type'] ) {
+					$active_count = max( 1, $active_count - $match_count );
+				} else {
+					$active_count = max( 1, (int) ceil( $active_count / 2 ) );
+				}
+
+				$progress_steps[] = array(
+					'label' => $round['label'],
+					'count' => $active_count,
+				);
+			}
+
+			$html  = sprintf( '<div id="turnamentmanager-match-cards-%d" class="turnamentmanager-match-cards" data-tournament-id="%d">', intval( $tournament_id ), intval( $tournament_id ) );
+			$html .= '<div class="turnamentmanager-match-progress">';
+			$html .= '<strong>' . esc_html__( 'Tournament progress', 'turnamentmanager' ) . '</strong>';
+			$html .= '<div class="turnamentmanager-match-progress-track">';
+
+			foreach ( $progress_steps as $step ) {
+				$html .= '<span><em>' . esc_html( $step['label'] ) . '</em><b>' . esc_html( sprintf( '%d %s', $step['count'], __( 'Teams', 'turnamentmanager' ) ) ) . '</b></span>';
+			}
+
+			$html .= '</div></div>';
+			$html .= '<div class="turnamentmanager-match-board">';
 
 			foreach ( $rounds as $round ) {
 				$html .= '<section class="turnamentmanager-match-round">';
@@ -170,6 +211,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				$html .= '</section>';
 			}
 
+			$html .= '</div>';
 			$html .= '</div>';
 
 			return $html;

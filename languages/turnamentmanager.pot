@@ -600,6 +600,10 @@ msgstr ""
 msgid "Add teams to see the round preview."
 msgstr ""
 
+#: includes/classes/class-admin.php:467
+msgid "Tournament progress"
+msgstr ""
+
 #: includes/classes/class-admin.php:464
 msgid "Round Name"
 msgstr ""
