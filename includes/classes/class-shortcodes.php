@@ -87,7 +87,10 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			$rounds         = isset( $view['rounds'] ) ? $view['rounds'] : array();
 			$progress_steps = isset( $view['progress_steps'] ) ? $view['progress_steps'] : array();
 			$competitors    = isset( $view['competitors'] ) ? $view['competitors'] : array();
+			$standings      = isset( $view['standings'] ) && is_array( $view['standings'] ) ? $view['standings'] : array();
+			$scoring_mode   = isset( $view['scoring_mode'] ) && 'wins' === $view['scoring_mode'] ? 'wins' : 'points';
 			$byes_by_round  = array();
+			$has_standings  = false;
 
 			foreach ( isset( $view['byes'] ) ? $view['byes'] : array() as $bye ) {
 				$round = isset( $bye['round'] ) ? intval( $bye['round'] ) : 1;
@@ -95,6 +98,13 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 					$byes_by_round[ $round ] = array();
 				}
 				$byes_by_round[ $round ][] = $bye;
+			}
+
+			foreach ( $rounds as $round ) {
+				if ( isset( $round['type'] ) && in_array( $round['type'], array( 'round_robin', 'swiss', 'league_round' ), true ) ) {
+					$has_standings = true;
+					break;
+				}
 			}
 
 			$html  = sprintf( '<div id="turnamentmanager-match-cards-%d" class="turnamentmanager-match-cards" data-tournament-id="%d">', intval( $tournament_id ), intval( $tournament_id ) );
@@ -107,6 +117,42 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			}
 
 			$html .= '</div></div>';
+
+			if ( $has_standings && 0 < count( $standings ) ) {
+				$html .= '<div class="turnamentmanager-standings">';
+				$html .= '<div class="turnamentmanager-standings-head">';
+				$html .= '<strong>' . esc_html__( 'Table', 'turnamentmanager' ) . '</strong>';
+				$html .= '<span>' . esc_html( 'wins' === $scoring_mode ? __( 'Scoring: wins', 'turnamentmanager' ) : __( 'Scoring: points', 'turnamentmanager' ) ) . '</span>';
+				$html .= '</div>';
+				$html .= '<figure class="wp-block-table"><table class="turnamentmanager-standings-table">';
+				$html .= '<thead><tr>';
+				$html .= '<th>' . esc_html__( 'Rank', 'turnamentmanager' ) . '</th>';
+				$html .= '<th>' . esc_html__( 'Team', 'turnamentmanager' ) . '</th>';
+				$html .= '<th>' . esc_html__( 'Played', 'turnamentmanager' ) . '</th>';
+				$html .= '<th>' . esc_html__( 'Wins', 'turnamentmanager' ) . '</th>';
+				$html .= '<th>' . esc_html__( 'Draws', 'turnamentmanager' ) . '</th>';
+				$html .= '<th>' . esc_html__( 'Losses', 'turnamentmanager' ) . '</th>';
+				$html .= '<th>' . esc_html__( 'Difference', 'turnamentmanager' ) . '</th>';
+				$html .= '<th>' . esc_html__( 'Points', 'turnamentmanager' ) . '</th>';
+				$html .= '</tr></thead><tbody>';
+
+				foreach ( $standings as $index => $row ) {
+					$html .= '<tr>';
+					$html .= '<td>' . esc_html( $index + 1 ) . '</td>';
+					$html .= '<td>' . esc_html( isset( $row['name'] ) ? $row['name'] : '' ) . '</td>';
+					$html .= '<td>' . esc_html( isset( $row['played'] ) ? $row['played'] : 0 ) . '</td>';
+					$html .= '<td>' . esc_html( isset( $row['wins'] ) ? $row['wins'] : 0 ) . '</td>';
+					$html .= '<td>' . esc_html( isset( $row['draws'] ) ? $row['draws'] : 0 ) . '</td>';
+					$html .= '<td>' . esc_html( isset( $row['losses'] ) ? $row['losses'] : 0 ) . '</td>';
+					$html .= '<td>' . esc_html( isset( $row['diff'] ) ? $row['diff'] : 0 ) . '</td>';
+					$html .= '<td>' . esc_html( isset( $row['points'] ) ? $row['points'] : 0 ) . '</td>';
+					$html .= '</tr>';
+				}
+
+				$html .= '</tbody></table></figure>';
+				$html .= '</div>';
+			}
+
 			$html .= '<div class="turnamentmanager-match-board">';
 
 			foreach ( $rounds as $round_number => $round ) {
@@ -139,6 +185,29 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 						$html .= '<div class="turnamentmanager-match-team' . ( $is_winner ? ' is-winner' : '' ) . '">';
 						$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
 						$html .= '<span class="turnamentmanager-match-team-score">' . esc_html( '' !== $score ? $score : '-' ) . '</span>';
+						$html .= '</div>';
+					}
+
+					$html .= '</div>';
+					$html .= '</article>';
+				}
+
+				if ( isset( $round['type'] ) && 'table_cut' === $round['type'] ) {
+					$selection = isset( $round['selection'] ) && is_array( $round['selection'] ) ? $round['selection'] : array();
+					$cut_count = isset( $round['cut_count'] ) ? intval( $round['cut_count'] ) : count( $selection );
+
+					$html .= '<article class="turnamentmanager-match-card is-selection">';
+					$html .= '<div class="turnamentmanager-match-card-meta"><span>' . esc_html( sprintf( __( 'Top %d qualify', 'turnamentmanager' ), $cut_count ) ) . '</span></div>';
+					$html .= '<div class="turnamentmanager-match-card-teams">';
+
+					foreach ( $selection as $slot ) {
+						$name = isset( $slot['label'] ) ? $slot['label'] : __( 'Opponent not decided', 'turnamentmanager' );
+						if ( isset( $slot['id'], $competitors[ $slot['id'] ] ) ) {
+							$name = $competitors[ $slot['id'] ]['name'];
+						}
+
+						$html .= '<div class="turnamentmanager-match-team">';
+						$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
 						$html .= '</div>';
 					}
 

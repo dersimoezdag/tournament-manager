@@ -404,6 +404,18 @@ if ( ! class_exists( 'Admin' ) ) {
 		}
 
 		/**
+		 * Gets the selected scoring mode.
+		 *
+		 * @param int $post_id Tournament post id.
+		 *
+		 * @return string
+		 */
+		private function get_scoring_mode( $post_id ) {
+			$mode = get_post_meta( $post_id, 'tm_scoring_mode', true );
+			return 'wins' === $mode ? 'wins' : 'points';
+		}
+
+		/**
 		 * Gets round match type labels.
 		 *
 		 * @return string[]
@@ -415,6 +427,7 @@ if ( ! class_exists( 'Admin' ) ) {
 				'round_robin'  => __( 'Round Robin', 'turnamentmanager' ),
 				'swiss'        => __( 'Swiss Round', 'turnamentmanager' ),
 				'league_round' => __( 'League / Group Round', 'turnamentmanager' ),
+				'table_cut'    => __( 'Table Selection', 'turnamentmanager' ),
 			);
 		}
 
@@ -430,6 +443,7 @@ if ( ! class_exists( 'Admin' ) ) {
 				'round_robin'  => __( 'Requires at least 2 teams. Every team plays every other team once.', 'turnamentmanager' ),
 				'swiss'        => __( 'Requires at least 2 teams. Creates one planned pairing round; with an odd number of teams one team has a bye.', 'turnamentmanager' ),
 				'league_round' => __( 'Requires at least 2 teams. Creates one rotating league or group matchday; each team plays at most once.', 'turnamentmanager' ),
+				'table_cut'    => __( 'Creates no match. The best teams from the current table qualify for the next round.', 'turnamentmanager' ),
 			);
 		}
 
@@ -437,10 +451,12 @@ if ( ! class_exists( 'Admin' ) ) {
 		 * Renders the round configuration editor.
 		 *
 		 * @param array[] $round_config Round config.
+		 * @param int     $post_id Tournament post id.
 		 */
-		private function render_round_config_editor( $round_config ) {
+		private function render_round_config_editor( $round_config, $post_id = 0 ) {
 			$match_types = $this->get_round_match_types();
 			$descriptions = $this->get_round_match_type_descriptions();
+			$scoring_mode = $post_id ? $this->get_scoring_mode( $post_id ) : 'points';
 			?>
 			<div class="tm-round-config" data-next-index="<?php echo esc_attr( count( $round_config ) ); ?>">
 				<h2><?php esc_html_e( 'Rounds & Match Types', 'turnamentmanager' ); ?></h2>
@@ -458,6 +474,7 @@ if ( ! class_exists( 'Admin' ) ) {
 					data-short-hint="<?php esc_attr_e( 'Short league plus final: fewer matchdays than a complete league. Teams stay in during league rounds; the final needs a ranking after those rounds.', 'turnamentmanager' ); ?>"
 					data-matchday-label="<?php esc_attr_e( 'Matchday %d', 'turnamentmanager' ); ?>"
 					data-swiss-label="<?php esc_attr_e( 'Swiss Round %d', 'turnamentmanager' ); ?>"
+					data-table-cut-label="<?php esc_attr_e( 'Table Selection', 'turnamentmanager' ); ?>"
 					data-final-label="<?php esc_attr_e( 'Final', 'turnamentmanager' ); ?>">
 					<label>
 						<span><?php esc_html_e( 'Schedule Template', 'turnamentmanager' ); ?></span>
@@ -470,6 +487,16 @@ if ( ! class_exists( 'Admin' ) ) {
 					</label>
 					<div class="tm-round-preset-note" aria-live="polite"></div>
 					<button type="button" class="button tm-apply-round-preset"><?php esc_html_e( 'Create Rounds Automatically', 'turnamentmanager' ); ?></button>
+				</div>
+				<div class="tm-scoring-mode">
+					<label>
+						<span><?php esc_html_e( 'Table Scoring', 'turnamentmanager' ); ?></span>
+						<select name="tm_scoring_mode">
+							<option value="points" <?php selected( $scoring_mode, 'points' ); ?>><?php esc_html_e( 'Points: win 3, draw 1', 'turnamentmanager' ); ?></option>
+							<option value="wins" <?php selected( $scoring_mode, 'wins' ); ?>><?php esc_html_e( 'Wins only: win 1, draw 0', 'turnamentmanager' ); ?></option>
+						</select>
+					</label>
+					<p class="description"><?php esc_html_e( 'League, group, round robin, and Swiss rounds feed this table. A following final uses rank 1 against rank 2 once all table matches have results.', 'turnamentmanager' ); ?></p>
 				</div>
 				<div class="tm-round-config-list">
 					<?php foreach ( $round_config as $index => $round ) : ?>
@@ -492,11 +519,15 @@ if ( ! class_exists( 'Admin' ) ) {
 					data-match-label="<?php esc_attr_e( 'Match', 'turnamentmanager' ); ?>"
 					data-bye-label="<?php esc_attr_e( 'Bye', 'turnamentmanager' ); ?>"
 					data-winner-label="<?php esc_attr_e( 'Winner', 'turnamentmanager' ); ?>"
+					data-rank-label="<?php esc_attr_e( 'Rank', 'turnamentmanager' ); ?>"
 					data-progress-label="<?php esc_attr_e( 'Tournament progress', 'turnamentmanager' ); ?>"
 					data-start-label="<?php esc_attr_e( 'Start', 'turnamentmanager' ); ?>"
 					data-teams-label="<?php esc_attr_e( 'Teams', 'turnamentmanager' ); ?>"
 					data-warning-label="<?php esc_attr_e( 'Warning', 'turnamentmanager' ); ?>"
 					data-too-few-teams="<?php esc_attr_e( 'The next round needs at least %1$s teams, but only %2$s would be available.', 'turnamentmanager' ); ?>"
+					data-table-cut-without-table="<?php esc_attr_e( 'Table selection needs at least one league, group, round robin, or Swiss round before it.', 'turnamentmanager' ); ?>"
+					data-table-cut-too-many="<?php esc_attr_e( 'Table selection can qualify at most %1$s teams, but %2$s are selected.', 'turnamentmanager' ); ?>"
+					data-qualifies-label="<?php esc_attr_e( 'Top %d qualify', 'turnamentmanager' ); ?>"
 					data-no-teams="<?php esc_attr_e( 'Add teams to see the round preview.', 'turnamentmanager' ); ?>">
 				</div>
 				<script type="text/html" class="tm-round-template">
@@ -523,8 +554,9 @@ if ( ! class_exists( 'Admin' ) ) {
 		 * @param string[]   $match_types Match type labels.
 		 */
 		private function render_round_config_row( $round, $index, $match_types ) {
-			$label = isset( $round['label'] ) ? $round['label'] : '';
-			$type  = isset( $round['type'] ) && isset( $match_types[ $round['type'] ] ) ? $round['type'] : 'single_match';
+			$label     = isset( $round['label'] ) ? $round['label'] : '';
+			$type      = isset( $round['type'] ) && isset( $match_types[ $round['type'] ] ) ? $round['type'] : 'single_match';
+			$cut_count = isset( $round['cut_count'] ) ? intval( $round['cut_count'] ) : 2;
 			?>
 			<div class="tm-round-config-row">
 				<label>
@@ -537,10 +569,17 @@ if ( ! class_exists( 'Admin' ) ) {
 				</label>
 				<label>
 					<span><?php esc_html_e( 'Match Type', 'turnamentmanager' ); ?></span>
-					<select name="round_types[<?php echo esc_attr( $index ); ?>]">
+					<select class="tm-round-type-select" name="round_types[<?php echo esc_attr( $index ); ?>]">
 						<?php foreach ( $match_types as $match_type => $match_type_label ) : ?>
 							<option value="<?php echo esc_attr( $match_type ); ?>" <?php selected( $type, $match_type ); ?>><?php echo esc_html( $match_type_label ); ?></option>
 						<?php endforeach; ?>
+					</select>
+				</label>
+				<label class="tm-round-cut-count">
+					<span><?php esc_html_e( 'Qualifiers', 'turnamentmanager' ); ?></span>
+					<select name="round_cut_counts[<?php echo esc_attr( $index ); ?>]">
+						<option value="2" <?php selected( $cut_count, 2 ); ?>><?php esc_html_e( 'Top 2 qualify', 'turnamentmanager' ); ?></option>
+						<option value="4" <?php selected( $cut_count, 4 ); ?>><?php esc_html_e( 'Top 4 qualify', 'turnamentmanager' ); ?></option>
 					</select>
 				</label>
 				<button type="button" class="button-link-delete tm-remove-round"><?php esc_html_e( 'Remove Round', 'turnamentmanager' ); ?></button>
@@ -588,7 +627,7 @@ if ( ! class_exists( 'Admin' ) ) {
 					<?php if ( 0 < count( $seed_notes ) ) : ?>
 						<p class="description"><?php echo wp_kses_post( implode( ' ', $seed_notes ) ); ?></p>
 					<?php endif; ?>
-					<?php $this->render_round_config_editor( $round_config ); ?>
+					<?php $this->render_round_config_editor( $round_config, $id ); ?>
 					<p>
 						<label class="tm-slider rounded">
 							<input type="checkbox" id="seeding" name="seeding">
@@ -613,6 +652,64 @@ if ( ! class_exists( 'Admin' ) ) {
 					</p>
 				</form>
 				<div class="clear"></div>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Renders standings for result management.
+		 *
+		 * @param array $view Built match view.
+		 */
+		private function render_standings_table( $view ) {
+			$standings    = isset( $view['standings'] ) && is_array( $view['standings'] ) ? $view['standings'] : array();
+			$scoring_mode = isset( $view['scoring_mode'] ) && 'wins' === $view['scoring_mode'] ? 'wins' : 'points';
+			$has_table    = false;
+
+			foreach ( isset( $view['rounds'] ) && is_array( $view['rounds'] ) ? $view['rounds'] : array() as $round ) {
+				if ( isset( $round['type'] ) && in_array( $round['type'], array( 'round_robin', 'swiss', 'league_round' ), true ) ) {
+					$has_table = true;
+					break;
+				}
+			}
+
+			if ( ! $has_table || 0 === count( $standings ) ) {
+				return;
+			}
+			?>
+			<div class="tm-standings-panel">
+				<div class="tm-standings-panel-head">
+					<h2><?php esc_html_e( 'Table', 'turnamentmanager' ); ?></h2>
+					<span><?php echo esc_html( 'wins' === $scoring_mode ? __( 'Scoring: wins', 'turnamentmanager' ) : __( 'Scoring: points', 'turnamentmanager' ) ); ?></span>
+				</div>
+				<table class="widefat striped tm-standings-table">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Rank', 'turnamentmanager' ); ?></th>
+							<th><?php esc_html_e( 'Team', 'turnamentmanager' ); ?></th>
+							<th><?php esc_html_e( 'Played', 'turnamentmanager' ); ?></th>
+							<th><?php esc_html_e( 'Wins', 'turnamentmanager' ); ?></th>
+							<th><?php esc_html_e( 'Draws', 'turnamentmanager' ); ?></th>
+							<th><?php esc_html_e( 'Losses', 'turnamentmanager' ); ?></th>
+							<th><?php esc_html_e( 'Difference', 'turnamentmanager' ); ?></th>
+							<th><?php esc_html_e( 'Points', 'turnamentmanager' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $standings as $index => $row ) : ?>
+							<tr>
+								<td><?php echo esc_html( $index + 1 ); ?></td>
+								<td><?php echo esc_html( isset( $row['name'] ) ? $row['name'] : '' ); ?></td>
+								<td><?php echo esc_html( isset( $row['played'] ) ? $row['played'] : 0 ); ?></td>
+								<td><?php echo esc_html( isset( $row['wins'] ) ? $row['wins'] : 0 ); ?></td>
+								<td><?php echo esc_html( isset( $row['draws'] ) ? $row['draws'] : 0 ); ?></td>
+								<td><?php echo esc_html( isset( $row['losses'] ) ? $row['losses'] : 0 ); ?></td>
+								<td><?php echo esc_html( isset( $row['diff'] ) ? $row['diff'] : 0 ); ?></td>
+								<td><?php echo esc_html( isset( $row['points'] ) ? $row['points'] : 0 ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
 			</div>
 			<?php
 		}
@@ -665,6 +762,8 @@ if ( ! class_exists( 'Admin' ) ) {
 						<input type="hidden" name="action" value="tm-save-results">
 						<input type="hidden" name="id" value="<?php echo intval( $id ); ?>">
 						<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'tm-save-results_' . $id ) ); ?>">
+
+						<?php $this->render_standings_table( $view ); ?>
 
 						<h2><?php esc_html_e( 'Matches', 'turnamentmanager' ); ?></h2>
 						<div class="tm-results-board">
@@ -738,6 +837,26 @@ if ( ! class_exists( 'Admin' ) ) {
 											</div>
 										</div>
 									<?php endforeach; ?>
+									<?php if ( isset( $view['rounds'][ $round ]['type'] ) && 'table_cut' === $view['rounds'][ $round ]['type'] ) : ?>
+										<?php
+										$selection = isset( $view['rounds'][ $round ]['selection'] ) && is_array( $view['rounds'][ $round ]['selection'] ) ? $view['rounds'][ $round ]['selection'] : array();
+										$cut_count = isset( $view['rounds'][ $round ]['cut_count'] ) ? intval( $view['rounds'][ $round ]['cut_count'] ) : count( $selection );
+										?>
+										<div class="tm-result-card tm-result-selection">
+											<h3><?php echo esc_html( sprintf( __( 'Top %d qualify', 'turnamentmanager' ), $cut_count ) ); ?></h3>
+											<div class="tm-result-competitors">
+												<?php foreach ( $selection as $slot ) : ?>
+													<?php
+													$slot_label = isset( $slot['label'] ) ? $slot['label'] : __( 'Opponent not decided', 'turnamentmanager' );
+													if ( isset( $slot['id'], $competitors[ $slot['id'] ] ) ) {
+														$slot_label = $competitors[ $slot['id'] ]['name'];
+													}
+													?>
+													<div class="tm-result-empty"><?php echo esc_html( $slot_label ); ?></div>
+												<?php endforeach; ?>
+											</div>
+										</div>
+									<?php endif; ?>
 									<?php if ( isset( $byes_by_round[ $round ] ) ) : ?>
 										<?php foreach ( $byes_by_round[ $round ] as $bye ) : ?>
 											<?php
@@ -1250,7 +1369,7 @@ if ( ! class_exists( 'Admin' ) ) {
 					<p class="description"><?php echo wp_kses_post( implode( ' ', $seed_notes ) ); ?></p>
 				<?php endif; ?>
 				<?php if ( 'open' === $status ) : ?>
-					<?php $this->render_round_config_editor( $round_config ); ?>
+					<?php $this->render_round_config_editor( $round_config, $post->ID ); ?>
 				<?php endif; ?>
 			</div>
 			<?php
@@ -1404,6 +1523,11 @@ if ( ! class_exists( 'Admin' ) ) {
 		 * @param int $post_id Post id.
 		 */
 		private function save_round_config_from_request( $post_id ) {
+			if ( isset( $_POST['tm_scoring_mode'] ) ) {
+				$scoring_mode = sanitize_key( wp_unslash( $_POST['tm_scoring_mode'] ) );
+				update_post_meta( $post_id, 'tm_scoring_mode', 'wins' === $scoring_mode ? 'wins' : 'points' );
+			}
+
 			if ( ! isset( $_POST['round_types'] ) || ! is_array( $_POST['round_types'] ) ) {
 				return;
 			}
@@ -1411,6 +1535,7 @@ if ( ! class_exists( 'Admin' ) ) {
 			$match_types = $this->get_round_match_types();
 			$labels      = isset( $_POST['round_labels'] ) && is_array( $_POST['round_labels'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['round_labels'] ) ) : array();
 			$types       = array_map( 'sanitize_key', wp_unslash( $_POST['round_types'] ) );
+			$cut_counts  = isset( $_POST['round_cut_counts'] ) && is_array( $_POST['round_cut_counts'] ) ? array_map( 'intval', wp_unslash( $_POST['round_cut_counts'] ) ) : array();
 			$config      = array();
 
 			foreach ( $types as $index => $type ) {
@@ -1423,10 +1548,17 @@ if ( ! class_exists( 'Admin' ) ) {
 					$label = sprintf( __( 'Round %d', 'turnamentmanager' ), count( $config ) + 1 );
 				}
 
-				$config[] = array(
+				$round_config = array(
 					'label' => $label,
 					'type'  => $type,
 				);
+
+				if ( 'table_cut' === $type ) {
+					$cut_count = isset( $cut_counts[ $index ] ) ? intval( $cut_counts[ $index ] ) : 2;
+					$round_config['cut_count'] = in_array( $cut_count, array( 2, 4 ), true ) ? $cut_count : 2;
+				}
+
+				$config[] = $round_config;
 			}
 
 			if ( 0 === count( $config ) ) {

@@ -715,3 +715,99 @@ msgstr ""
 #: includes/classes/class-shortcodes.php:316
 msgid "Team"
 msgstr ""
+
+#: includes/classes/class-match-builder.php:405
+msgid "Rank %d"
+msgstr ""
+
+#: includes/classes/class-admin.php:491
+msgid "Table Scoring"
+msgstr ""
+
+#: includes/classes/class-admin.php:493
+msgid "Points: win 3, draw 1"
+msgstr ""
+
+#: includes/classes/class-admin.php:494
+msgid "Wins only: win 1, draw 0"
+msgstr ""
+
+#: includes/classes/class-admin.php:497
+msgid "League, group, round robin, and Swiss rounds feed this table. A following final uses rank 1 against rank 2 once all table matches have results."
+msgstr ""
+
+#: includes/classes/class-admin.php:656, includes/classes/class-shortcodes.php:119
+msgid "Table"
+msgstr ""
+
+#: includes/classes/class-admin.php:657, includes/classes/class-shortcodes.php:120
+msgid "Scoring: wins"
+msgstr ""
+
+#: includes/classes/class-admin.php:657, includes/classes/class-shortcodes.php:120
+msgid "Scoring: points"
+msgstr ""
+
+#: includes/classes/class-admin.php:663, includes/classes/class-shortcodes.php:125
+msgid "Rank"
+msgstr ""
+
+#: includes/classes/class-admin.php:665, includes/classes/class-shortcodes.php:127
+msgid "Played"
+msgstr ""
+
+#: includes/classes/class-admin.php:666, includes/classes/class-shortcodes.php:128
+msgid "Wins"
+msgstr ""
+
+#: includes/classes/class-admin.php:667, includes/classes/class-shortcodes.php:129
+msgid "Draws"
+msgstr ""
+
+#: includes/classes/class-admin.php:668, includes/classes/class-shortcodes.php:130
+msgid "Losses"
+msgstr ""
+
+#: includes/classes/class-admin.php:669, includes/classes/class-shortcodes.php:131
+msgid "Difference"
+msgstr ""
+
+#: includes/classes/class-admin.php:670, includes/classes/class-shortcodes.php:132
+msgid "Points"
+msgstr ""
+
+#: includes/classes/class-admin.php:430, includes/classes/class-match-builder.php:30
+msgid "Table Selection"
+msgstr ""
+
+#: includes/classes/class-admin.php:446
+msgid "Creates no match. The best teams from the current table qualify for the next round."
+msgstr ""
+
+#: includes/classes/class-admin.php:523, includes/classes/class-initialize.php:268
+msgid "Table selection needs at least one league, group, round robin, or Swiss round before it."
+msgstr ""
+
+#: includes/classes/class-admin.php:524
+msgid "Table selection can qualify at most %1$s teams, but %2$s are selected."
+msgstr ""
+
+#: includes/classes/class-admin.php:525, includes/classes/class-admin.php:795, includes/classes/class-shortcodes.php:170
+msgid "Top %d qualify"
+msgstr ""
+
+#: includes/classes/class-admin.php:574
+msgid "Qualifiers"
+msgstr ""
+
+#: includes/classes/class-admin.php:576
+msgid "Top 2 qualify"
+msgstr ""
+
+#: includes/classes/class-admin.php:577
+msgid "Top 4 qualify"
+msgstr ""
+
+#: includes/classes/class-initialize.php:274
+msgid "Table selection cannot qualify more teams than are currently available."
+msgstr ""

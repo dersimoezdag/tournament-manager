@@ -272,10 +272,12 @@
 						function ( row, index ) {
 							var labelInput = row.querySelector( 'input[name^="round_labels"]' );
 							var typeSelect = row.querySelector( 'select[name^="round_types"]' );
+							var cutSelect = row.querySelector( 'select[name^="round_cut_counts"]' );
 
 							return {
 								label: labelInput && labelInput.value.trim() ? labelInput.value.trim() : ( labelInput && labelInput.placeholder ? labelInput.placeholder : 'Round ' + ( index + 1 ) ),
 								type: typeSelect ? typeSelect.value : 'single_match',
+								cutCount: cutSelect ? parseInt( cutSelect.value || '2', 10 ) : 2,
 								typeLabel: typeSelect && typeSelect.selectedOptions.length ? typeSelect.selectedOptions[0].textContent : '',
 							};
 						}
@@ -299,6 +301,7 @@
 					var rounds = [];
 					var matchdayLabel = preset ? preset.dataset.matchdayLabel : 'Matchday %d';
 					var swissLabel = preset ? preset.dataset.swissLabel : 'Swiss Round %d';
+					var tableCutLabel = preset ? preset.dataset.tableCutLabel : 'Table Selection';
 					var finalLabel = preset ? preset.dataset.finalLabel : 'Final';
 					var roundCount;
 					var index;
@@ -313,12 +316,14 @@
 						for ( index = 1; index <= roundCount; index++ ) {
 							rounds.push( { label: formatText( swissLabel, index ), type: 'swiss' } );
 						}
+						rounds.push( { label: tableCutLabel, type: 'table_cut', cutCount: 2 } );
 						rounds.push( { label: finalLabel, type: 'single_match' } );
 					} else if ( 'short_league_final' === presetName ) {
 						roundCount = Math.max( 2, Math.min( teamCount, 7 <= teamCount ? 4 : 3 ) );
 						for ( index = 1; index <= roundCount; index++ ) {
 							rounds.push( { label: formatText( matchdayLabel, index ), type: 'league_round' } );
 						}
+						rounds.push( { label: tableCutLabel, type: 'table_cut', cutCount: 2 } );
 						rounds.push( { label: finalLabel, type: 'single_match' } );
 					}
 
@@ -364,11 +369,13 @@
 						var row;
 						var labelInput;
 						var typeSelect;
+						var cutSelect;
 
 						container.innerHTML = html.trim();
 						row = container.firstElementChild;
 						labelInput = row.querySelector( 'input[name^="round_labels"]' );
 						typeSelect = row.querySelector( 'select[name^="round_types"]' );
+						cutSelect = row.querySelector( 'select[name^="round_cut_counts"]' );
 
 						if ( labelInput ) {
 							labelInput.value = round.label;
@@ -378,10 +385,25 @@
 							typeSelect.value = round.type;
 						}
 
+						if ( cutSelect ) {
+							cutSelect.value = String( round.cutCount || 2 );
+						}
+
 						list.appendChild( row );
 					} );
 					config.dataset.nextIndex = rounds.length;
+					updateCutControls();
 					renderPreview();
+				}
+
+				function updateCutControls() {
+					Array.prototype.forEach.call(
+						config.querySelectorAll( '.tm-round-config-row' ),
+						function ( row ) {
+							var typeSelect = row.querySelector( '.tm-round-type-select' );
+							row.classList.toggle( 'is-table-cut', typeSelect && 'table_cut' === typeSelect.value );
+						}
+					);
 				}
 
 				function rotatingPairings( teams, roundIndex ) {
@@ -482,15 +504,20 @@
 					var matchLabel;
 					var byeLabel;
 					var winnerLabel;
+					var rankLabel;
 					var progressLabel;
 					var startLabel;
 					var teamsLabel;
 					var warningLabel;
 					var tooFewTeamsTemplate;
+					var tableCutWithoutTable;
+					var tableCutTooMany;
+					var qualifiesLabel;
 					var progressSteps;
 					var renderedRounds;
 					var warnings;
 					var rotatingRoundIndex;
+					var hasTableRounds;
 					var html;
 
 					if ( ! preview ) {
@@ -505,15 +532,20 @@
 					matchLabel = preview.dataset.matchLabel || 'Match';
 					byeLabel = preview.dataset.byeLabel || 'Bye';
 					winnerLabel = preview.dataset.winnerLabel || 'Winner';
+					rankLabel = preview.dataset.rankLabel || 'Rank';
 					progressLabel = preview.dataset.progressLabel || 'Tournament progress';
 					startLabel = preview.dataset.startLabel || 'Start';
 					teamsLabel = preview.dataset.teamsLabel || 'Teams';
 					warningLabel = preview.dataset.warningLabel || 'Warning';
 					tooFewTeamsTemplate = preview.dataset.tooFewTeams || 'The next round needs at least %1$s teams, but only %2$s would be available.';
+					tableCutWithoutTable = preview.dataset.tableCutWithoutTable || 'Table selection needs at least one table round before it.';
+					tableCutTooMany = preview.dataset.tableCutTooMany || 'Table selection can qualify at most %1$s teams, but %2$s are selected.';
+					qualifiesLabel = preview.dataset.qualifiesLabel || 'Top %d qualify';
 					progressSteps = [ { label: startLabel, count: teams.length } ];
 					renderedRounds = [];
 					warnings = [];
 					rotatingRoundIndex = 0;
+					hasTableRounds = false;
 
 					if ( ! teams.length ) {
 						preview.innerHTML = '<div class="tm-round-preview-empty">' + escapeHtml( preview.dataset.noTeams || '' ) + '</div>';
@@ -525,25 +557,46 @@
 						var remainingCount;
 						var advances;
 						var canConnect;
-						var nextRound;
 						var nextMinimum;
+						var isRankFinal;
 
 						if ( 'round_robin' === round.type ) {
 							pairings = roundRobinPairings( activeTeams );
 							remainingCount = activeTeams.length;
 							advances = false;
+							hasTableRounds = true;
 						} else if ( 'swiss' === round.type || 'league_round' === round.type ) {
 							pairings = rotatingPairings( activeTeams, rotatingRoundIndex );
 							rotatingRoundIndex++;
 							remainingCount = activeTeams.length;
 							advances = false;
+							hasTableRounds = true;
+						} else if ( 'table_cut' === round.type ) {
+							pairings = { matches: [], bye: null };
+							if ( ! hasTableRounds ) {
+								warnings.push( tableCutWithoutTable );
+							}
+							if ( round.cutCount > activeTeams.length ) {
+								warnings.push(
+									tableCutTooMany
+										.replace( '%1$s', activeTeams.length )
+										.replace( '%2$s', round.cutCount )
+								);
+							}
+							activeTeams = activeTeams.slice( 0, Math.min( round.cutCount, activeTeams.length ) ).map( function ( team, index ) {
+								return rankLabel + ' ' + ( index + 1 );
+							} );
+							pairings.selection = activeTeams.slice();
+							remainingCount = activeTeams.length;
+							advances = false;
 						} else if ( 'single_match' === round.type ) {
+							isRankFinal = activeTeams.length > 0 && 0 === activeTeams[0].indexOf( rankLabel + ' ' );
 							pairings = sequentialPairings( activeTeams.slice( 0, 2 ) );
 							pairings.bye = null;
-							if ( activeTeams.length > 2 ) {
+							if ( ! isRankFinal && activeTeams.length > 2 ) {
 								pairings.extraByes = activeTeams.slice( 2 );
 							}
-							remainingCount = Math.max( 1, activeTeams.length - pairings.matches.length );
+							remainingCount = isRankFinal ? 1 : Math.max( 1, activeTeams.length - pairings.matches.length );
 							advances = true;
 							activeTeams = pairings.matches.map( function ( pairing, matchIndex ) {
 								return winnerLabel + ' ' + ( matchIndex + 1 );
@@ -564,9 +617,8 @@
 						canConnect = advances && roundIndex < rounds.length - 1 && pairings.matches.length > 0;
 						progressSteps.push( { label: round.label, count: remainingCount } );
 
-						nextRound = rounds[ roundIndex + 1 ];
-						if ( nextRound ) {
-							nextMinimum = 'knockout' === nextRound.type ? 4 : 2;
+						if ( rounds[ roundIndex + 1 ] ) {
+							nextMinimum = 'knockout' === rounds[ roundIndex + 1 ].type ? 4 : 2;
 
 							if ( remainingCount < nextMinimum ) {
 								warnings.push(
@@ -581,6 +633,7 @@
 							round: round,
 							pairings: pairings,
 							remainingCount: remainingCount,
+							selectionLabel: formatText( qualifiesLabel, round.cutCount || 2 ),
 							canConnect: canConnect,
 						} );
 					} );
@@ -628,6 +681,14 @@
 							html += '<article class="tm-round-preview-match' + connectorClass + '"><em>' + escapeHtml( matchLabel ) + ' ' + ( matchIndex + 1 ) + '</em><span>' + escapeHtml( pairing[0] ) + '</span><span>' + escapeHtml( pairing[1] ) + '</span></article>';
 						} );
 
+						if ( rendered.pairings.selection ) {
+							html += '<article class="tm-round-preview-match is-selection"><em>' + escapeHtml( rendered.selectionLabel ) + '</em>';
+							rendered.pairings.selection.forEach( function ( team ) {
+								html += '<span>' + escapeHtml( team ) + '</span>';
+							} );
+							html += '</article>';
+						}
+
 						if ( rendered.pairings.bye ) {
 							html += '<article class="tm-round-preview-match is-bye"><em>' + escapeHtml( byeLabel ) + '</em><span>' + escapeHtml( rendered.pairings.bye ) + '</span></article>';
 						}
@@ -659,6 +720,7 @@
 
 				config.addEventListener( 'input', renderPreview );
 				config.addEventListener( 'change', function () {
+					updateCutControls();
 					updatePresetNote();
 					renderPreview();
 				} );
@@ -673,6 +735,7 @@
 						config.dataset.nextIndex = index + 1;
 						container.innerHTML = html.trim();
 						list.appendChild( container.firstElementChild );
+						updateCutControls();
 						renderPreview();
 					} );
 				}
@@ -697,6 +760,7 @@
 				}
 
 				updatePresetNote();
+				updateCutControls();
 				renderPreview();
 			}
 		);

@@ -118,6 +118,55 @@
 	display: block;
 }
 
+.turnamentmanager-standings {
+	border: 1px solid rgba(0, 0, 0, .12);
+	border-radius: 6px;
+	padding: .75rem;
+}
+
+.turnamentmanager-standings-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: .65rem;
+}
+
+.turnamentmanager-standings-head > strong {
+	font-size: 1rem;
+}
+
+.turnamentmanager-standings-head span {
+	font-size: .85rem;
+	opacity: .75;
+}
+
+.turnamentmanager-standings-table {
+	width: 100%;
+	margin: 0;
+	border-collapse: collapse;
+}
+
+.turnamentmanager-standings-table th,
+.turnamentmanager-standings-table td {
+	border: 1px solid #dcdcde;
+	padding: .55rem .65rem;
+	background: transparent;
+	text-align: left;
+	vertical-align: middle;
+}
+
+.turnamentmanager-standings-table th {
+	background: rgba(0, 0, 0, .035);
+	font-weight: 700;
+}
+
+.turnamentmanager-standings-table th:not(:nth-child(2)),
+.turnamentmanager-standings-table td:not(:nth-child(2)) {
+	width: 4.5rem;
+	text-align: center;
+}
+
 .turnamentmanager-match-board {
 	display: flex;
 	align-items: flex-start;
@@ -225,6 +274,12 @@
 	color: inherit;
 }
 
+.turnamentmanager-match-card.is-selection {
+	border: 1px solid var(--tm-flow-blue);
+	background: transparent;
+	color: inherit;
+}
+
 .turnamentmanager-match-card.is-bye::after {
 	border-top-style: dashed;
 }
@@ -287,5 +342,17 @@
 
 	.turnamentmanager-match-card-grid {
 		gap: 28px;
+	}
+
+	.turnamentmanager-standings-head {
+		display: block;
+	}
+
+	.turnamentmanager-standings .wp-block-table {
+		overflow-x: auto;
+	}
+
+	.turnamentmanager-standings-table {
+		min-width: 620px;
 	}
 }

@@ -27,6 +27,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Match_Builder' ) ) {
 				'round_robin'  => __( 'Round Robin', 'turnamentmanager' ),
 				'swiss'        => __( 'Swiss Round', 'turnamentmanager' ),
 				'league_round' => __( 'League / Group Round', 'turnamentmanager' ),
+				'table_cut'    => __( 'Table Selection', 'turnamentmanager' ),
 			);
 		}
 
@@ -40,12 +41,16 @@ if ( ! class_exists( __NAMESPACE__ . '\Match_Builder' ) ) {
 		public static function build( $match_data ) {
 			$competitors = isset( $match_data['competitors'] ) && is_array( $match_data['competitors'] ) ? $match_data['competitors'] : array();
 			$round_config = isset( $match_data['round_config'] ) && is_array( $match_data['round_config'] ) ? $match_data['round_config'] : array();
+			$scoring_mode = isset( $match_data['scoring_mode'] ) && 'wins' === $match_data['scoring_mode'] ? 'wins' : 'points';
 			$stored_matches = self::index_matches( isset( $match_data['matches'] ) && is_array( $match_data['matches'] ) ? $match_data['matches'] : array() );
 			$match_type_labels = self::get_match_type_labels();
 			$active_slots = array();
 			$matches = array();
 			$byes = array();
 			$rounds = array();
+			$standings = self::init_standings( $competitors );
+			$standing_match_total = 0;
+			$standing_match_played = 0;
 			$positions = array();
 			$progress_steps = array(
 				array(
@@ -67,6 +72,7 @@ if ( ! class_exists( __NAMESPACE__ . '\Match_Builder' ) ) {
 				$round_number = $round_index + 1;
 				$type = isset( $round['type'] ) ? $round['type'] : 'single_match';
 				$round_label = isset( $round['label'] ) && '' !== trim( $round['label'] ) ? $round['label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round_number );
+				$cut_count = isset( $round['cut_count'] ) ? max( 1, intval( $round['cut_count'] ) ) : 2;
 				$pairings = self::get_pairings( $active_slots, $type, $rotating_round_index );
 				$round_matches = array();
 				$round_match_number = 0;
@@ -129,12 +135,27 @@ if ( ! class_exists( __NAMESPACE__ . '\Match_Builder' ) ) {
 				}
 
 				$rounds[ $round_number ] = array(
-					'label'   => $round_label,
-					'type'    => $type,
-					'matches' => $round_matches,
+					'label'     => $round_label,
+					'type'      => $type,
+					'matches'   => $round_matches,
+					'cut_count' => $cut_count,
 				);
 
-				if ( in_array( $type, array( 'knockout', 'single_match' ), true ) ) {
+				if ( in_array( $type, array( 'round_robin', 'swiss', 'league_round' ), true ) ) {
+					foreach ( $round_matches as $match ) {
+						++$standing_match_total;
+						if ( self::apply_match_to_standings( $standings, $match, $scoring_mode ) ) {
+							++$standing_match_played;
+						}
+					}
+				} elseif ( 'table_cut' === $type ) {
+					$active_slots = array_slice(
+						self::standings_to_rank_slots( $standings, $standing_match_total > 0 && $standing_match_total === $standing_match_played, $scoring_mode ),
+						0,
+						$cut_count
+					);
+					$rounds[ $round_number ]['selection'] = $active_slots;
+				} elseif ( in_array( $type, array( 'knockout', 'single_match' ), true ) ) {
 					$active_slots = array();
 					foreach ( $round_matches as $match ) {
 						if ( isset( $match['winner_id'] ) && null !== $match['winner_id'] ) {
@@ -164,6 +185,8 @@ if ( ! class_exists( __NAMESPACE__ . '\Match_Builder' ) ) {
 				'matches'        => $matches,
 				'byes'           => $byes,
 				'rounds'         => $rounds,
+				'standings'      => self::sort_standings( $standings, $scoring_mode ),
+				'scoring_mode'   => $scoring_mode,
 				'positions'      => $positions,
 				'progress_steps' => $progress_steps,
 			);
@@ -229,14 +252,175 @@ if ( ! class_exists( __NAMESPACE__ . '\Match_Builder' ) ) {
 				return self::rotating_pairings( $slots, $rotating_round_index );
 			}
 
+			if ( 'table_cut' === $type ) {
+				return array(
+					'matches' => array(),
+					'byes'    => array(),
+				);
+			}
+
 			if ( 'single_match' === $type ) {
+				$is_rank_final = isset( $slots[0]['type'] ) && 'rank' === $slots[0]['type'];
 				return array(
 					'matches' => 2 <= count( $slots ) ? array( array( $slots[0], $slots[1] ) ) : array(),
-					'byes'    => array_slice( $slots, 2 ),
+					'byes'    => $is_rank_final ? array() : array_slice( $slots, 2 ),
 				);
 			}
 
 			return self::sequential_pairings( $slots );
+		}
+
+		/**
+		 * Initializes the standings table.
+		 *
+		 * @param array[] $competitors Competitors.
+		 *
+		 * @return array[]
+		 */
+		private static function init_standings( $competitors ) {
+			$standings = array();
+
+			foreach ( $competitors as $competitor_id => $competitor ) {
+				$id = intval( isset( $competitor['id'] ) ? $competitor['id'] : $competitor_id );
+				$standings[ $id ] = array(
+					'id'      => $id,
+					'name'    => isset( $competitor['name'] ) ? $competitor['name'] : '',
+					'played'  => 0,
+					'wins'    => 0,
+					'draws'   => 0,
+					'losses'  => 0,
+					'for'     => 0,
+					'against' => 0,
+					'diff'    => 0,
+					'points'  => 0,
+				);
+			}
+
+			return $standings;
+		}
+
+		/**
+		 * Applies one result to the standings.
+		 *
+		 * @param array[] $standings Standings by competitor id.
+		 * @param array   $match Match data.
+		 * @param string  $scoring_mode Scoring mode.
+		 *
+		 * @return bool Whether the match had a usable result.
+		 */
+		private static function apply_match_to_standings( &$standings, $match, $scoring_mode ) {
+			$one_id = isset( $match['one_id'] ) ? $match['one_id'] : null;
+			$two_id = isset( $match['two_id'] ) ? $match['two_id'] : null;
+
+			if ( null === $one_id || null === $two_id || ! isset( $standings[ $one_id ], $standings[ $two_id ] ) ) {
+				return false;
+			}
+
+			$scores = self::get_match_scores( $match );
+			$one_score = is_numeric( $scores['one'] ) ? floatval( $scores['one'] ) : null;
+			$two_score = is_numeric( $scores['two'] ) ? floatval( $scores['two'] ) : null;
+			$has_complete_scores = null !== $one_score && null !== $two_score;
+			$winner_id = isset( $match['winner_id'] ) ? intval( $match['winner_id'] ) : null;
+
+			if ( ! $has_complete_scores && null === $winner_id ) {
+				return false;
+			}
+
+			++$standings[ $one_id ]['played'];
+			++$standings[ $two_id ]['played'];
+
+			if ( $has_complete_scores ) {
+				$standings[ $one_id ]['for'] += $one_score;
+				$standings[ $one_id ]['against'] += $two_score;
+				$standings[ $two_id ]['for'] += $two_score;
+				$standings[ $two_id ]['against'] += $one_score;
+			}
+
+			if ( null === $winner_id && $has_complete_scores ) {
+				if ( $one_score > $two_score ) {
+					$winner_id = $one_id;
+				} elseif ( $two_score > $one_score ) {
+					$winner_id = $two_id;
+				}
+			}
+
+			if ( $one_id === $winner_id ) {
+				++$standings[ $one_id ]['wins'];
+				++$standings[ $two_id ]['losses'];
+				$standings[ $one_id ]['points'] += 'wins' === $scoring_mode ? 1 : 3;
+			} elseif ( $two_id === $winner_id ) {
+				++$standings[ $two_id ]['wins'];
+				++$standings[ $one_id ]['losses'];
+				$standings[ $two_id ]['points'] += 'wins' === $scoring_mode ? 1 : 3;
+			} else {
+				++$standings[ $one_id ]['draws'];
+				++$standings[ $two_id ]['draws'];
+				if ( 'points' === $scoring_mode ) {
+					++$standings[ $one_id ]['points'];
+					++$standings[ $two_id ]['points'];
+				}
+			}
+
+			$standings[ $one_id ]['diff'] = $standings[ $one_id ]['for'] - $standings[ $one_id ]['against'];
+			$standings[ $two_id ]['diff'] = $standings[ $two_id ]['for'] - $standings[ $two_id ]['against'];
+
+			return true;
+		}
+
+		/**
+		 * Sorts standings by selected scoring mode and tie breakers.
+		 *
+		 * @param array[] $standings Standings by competitor id.
+		 * @param string  $scoring_mode Scoring mode.
+		 *
+		 * @return array[]
+		 */
+		private static function sort_standings( $standings, $scoring_mode ) {
+			$rows = array_values( $standings );
+
+			usort(
+				$rows,
+				function ( $left, $right ) use ( $scoring_mode ) {
+					$primary = 'wins' === $scoring_mode ? 'wins' : 'points';
+					$fields = array_values( array_unique( array( $primary, 'points', 'wins', 'diff', 'for' ) ) );
+					foreach ( $fields as $field ) {
+						if ( $left[ $field ] !== $right[ $field ] ) {
+							return $left[ $field ] > $right[ $field ] ? -1 : 1;
+						}
+					}
+
+					return strnatcasecmp( $left['name'], $right['name'] );
+				}
+			);
+
+			return $rows;
+		}
+
+		/**
+		 * Converts standings to rank slots.
+		 *
+		 * @param array[] $standings Standings by competitor id.
+		 * @param bool    $is_complete Whether all standings matches have results.
+		 * @param string  $scoring_mode Scoring mode.
+		 *
+		 * @return array[]
+		 */
+		private static function standings_to_rank_slots( $standings, $is_complete, $scoring_mode ) {
+			$slots = array();
+			$rank = 1;
+
+			foreach ( self::sort_standings( $standings, $scoring_mode ) as $row ) {
+				$slots[] = array(
+					'type'        => 'rank',
+					'rank'        => $rank,
+					'id'          => $is_complete ? intval( $row['id'] ) : null,
+					'label'       => sprintf( __( 'Rank %d', 'turnamentmanager' ), $rank ),
+					'is_complete' => $is_complete,
+				);
+				++$rank;
+			}
+
+			return $slots;
 		}
 
 		/**
@@ -355,6 +539,20 @@ if ( ! class_exists( __NAMESPACE__ . '\Match_Builder' ) ) {
 				return array(
 					'id'    => intval( $slot['id'] ),
 					'label' => isset( $competitors[ $slot['id'] ]['name'] ) ? $competitors[ $slot['id'] ]['name'] : __( 'Opponent not decided', 'turnamentmanager' ),
+				);
+			}
+
+			if ( 'rank' === $slot['type'] ) {
+				if ( ! empty( $slot['is_complete'] ) && isset( $slot['id'], $competitors[ $slot['id'] ] ) ) {
+					return array(
+						'id'    => intval( $slot['id'] ),
+						'label' => isset( $competitors[ $slot['id'] ]['name'] ) ? $competitors[ $slot['id'] ]['name'] : __( 'Opponent not decided', 'turnamentmanager' ),
+					);
+				}
+
+				return array(
+					'id'    => null,
+					'label' => isset( $slot['label'] ) ? $slot['label'] : __( 'Opponent not decided', 'turnamentmanager' ),
 				);
 			}
 
