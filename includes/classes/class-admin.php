@@ -55,10 +55,12 @@ if ( ! class_exists( 'Admin' ) ) {
 					}
 				}
 			);
-			add_action( 'add_meta_boxes_tm-tournament', array( $this, 'add_meta_boxes' ) );
+			add_action( 'edit_form_after_title', array( $this, 'render_tournament_teams_panel' ) );
 			add_action( 'admin_post_tm-activate-license', array( $this, 'activate_license' ) );
 			add_action( 'admin_post_tm-save-settings', array( $this, 'save_settings' ) );
 			add_action( 'admin_post_tm-save-results', array( $this, 'save_results' ) );
+			add_action( 'save_post_tm-tournament', array( $this, 'save_team_meta' ), 20 );
+			add_action( 'save_post_tm-tournament', array( $this, 'save_round_config_meta' ), 20 );
 
 			add_filter( 'views_edit-tm-tournament', array( $this, 'edit_view_filter' ) );
 			add_filter( 'manage_edit-tm-tournament_sortable_columns', array( $this, 'sortable_columns' ) );
@@ -154,7 +156,13 @@ if ( ! class_exists( 'Admin' ) ) {
 		 * @since 1.1.0
 		 */
 		public function enqueue_scripts( $hook_suffix ) {
-			if ( in_array( $hook_suffix, array( 'admin_page_manage_tournament_results', 'null_page_manage_tournament_results' ), true ) ) {
+			$is_tournament_edit_screen = false;
+			if ( in_array( $hook_suffix, array( 'post.php', 'post-new.php' ), true ) ) {
+				$screen                    = get_current_screen();
+				$is_tournament_edit_screen = is_object( $screen ) && 'tm-tournament' === $screen->post_type;
+			}
+
+			if ( in_array( $hook_suffix, array( 'admin_page_seed_tournament', 'null_page_seed_tournament', 'admin_page_manage_tournament_results', 'null_page_manage_tournament_results' ), true ) || $is_tournament_edit_screen ) {
 				wp_enqueue_media();
 
 				wp_register_style( 'tm_admin_css', plugins_url( '../../css/admin.css', __FILE__ ), false, TURNAMENTMANAGER_VERSION );
@@ -243,12 +251,234 @@ if ( ! class_exists( 'Admin' ) ) {
 		 */
 		private function seed_tournament_notes() {
 			$notes = array(
-				'one per line' => __( 'Enter one unique competitor name per line.', 'turnamentmanager' ),
-				'random'       => __( 'Unless randomized below, competitors are seeded in the order entered above.', 'turnamentmanager' ),
-				'byes'         => __( 'Any necessary byes will be rewarded in the first round and given to the highest ranked seed first.', 'turnamentmanager' ),
+				'team names' => __( 'Add each team once and list the players below it.', 'turnamentmanager' ),
+				'random'     => __( 'Unless randomized below, teams are seeded in the order entered above.', 'turnamentmanager' ),
+				'byes'       => __( 'Any necessary byes will be rewarded in the first round and given to the highest ranked seed first.', 'turnamentmanager' ),
 			);
 
 			return apply_filters( 'tm_filter_seed_tournament_notes', $notes );
+		}
+
+		/**
+		 * Gets editable team data for a tournament from match data, saved team data, or legacy competitor text.
+		 *
+		 * @param int $post_id Tournament post id.
+		 *
+		 * @return array[]
+		 */
+		private function get_tournament_teams( $post_id ) {
+			$match_data = get_post_meta( $post_id, 'tm_match_data', true );
+			if ( is_array( $match_data ) && isset( $match_data['competitors'] ) && is_array( $match_data['competitors'] ) ) {
+				return $match_data['competitors'];
+			}
+
+			$teams = get_post_meta( $post_id, 'tm_team_data', true );
+			if ( is_array( $teams ) ) {
+				return $teams;
+			}
+
+			$competitors = get_post_meta( $post_id, 'tm_competitors', true );
+			if ( ! is_string( $competitors ) || '' === trim( $competitors ) ) {
+				return array();
+			}
+
+			$teams = array();
+			foreach ( array_filter( preg_split( '/\r\n|[\r\n]/', $competitors ), 'strlen' ) as $name ) {
+				$teams[] = array(
+					'id'   => count( $teams ),
+					'name' => $name,
+				);
+			}
+
+			return $teams;
+		}
+
+		/**
+		 * Renders the graphical team editor.
+		 *
+		 * @param array[] $teams Team data.
+		 * @param bool    $allow_team_names Whether team names can be edited.
+		 */
+		private function render_team_editor( $teams, $allow_team_names = true ) {
+			?>
+			<input type="hidden" class="tm-competitors-input" id="tm_competitors" name="tm_competitors" value="<?php echo esc_attr( implode( "\n", wp_list_pluck( $teams, 'name' ) ) ); ?>">
+			<div class="tm-team-builder" data-next-index="<?php echo esc_attr( count( $teams ) ); ?>">
+				<div class="tm-team-editor-grid">
+					<?php foreach ( $teams as $index => $team ) : ?>
+						<?php $this->render_team_card( $team, intval( $index ), $allow_team_names ); ?>
+					<?php endforeach; ?>
+				</div>
+				<?php if ( $allow_team_names ) : ?>
+					<button type="button" class="button tm-add-team"><?php esc_html_e( 'Add Team', 'turnamentmanager' ); ?></button>
+				<?php endif; ?>
+				<script type="text/html" class="tm-team-template">
+					<?php
+					$this->render_team_card(
+						array(
+							'id'   => '__INDEX__',
+							'name' => '',
+						),
+						'__INDEX__',
+						true
+					);
+					?>
+				</script>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Renders a single team card.
+		 *
+		 * @param array      $team Team data.
+		 * @param int|string $index Team input index.
+		 * @param bool       $allow_team_name Whether the name can be edited.
+		 */
+		private function render_team_card( $team, $index, $allow_team_name ) {
+			$team_name = isset( $team['name'] ) ? $team['name'] : '';
+			$players   = isset( $team['players'] ) ? $team['players'] : '';
+			$logo_id   = isset( $team['logo_id'] ) ? intval( $team['logo_id'] ) : 0;
+			$logo_src  = $logo_id ? wp_get_attachment_image_url( $logo_id, 'thumbnail' ) : '';
+			?>
+			<section class="tm-team-card">
+				<div class="tm-team-card-header">
+					<label>
+						<span><?php esc_html_e( 'Team Name', 'turnamentmanager' ); ?></span>
+						<input
+							type="text"
+							class="tm-team-name"
+							name="team_names[<?php echo esc_attr( $index ); ?>]"
+							value="<?php echo esc_attr( $team_name ); ?>"
+							placeholder="<?php esc_attr_e( 'Team name', 'turnamentmanager' ); ?>"
+							<?php disabled( ! $allow_team_name ); ?>>
+					</label>
+					<?php if ( $allow_team_name ) : ?>
+						<button type="button" class="button-link-delete tm-remove-team"><?php esc_html_e( 'Remove Team', 'turnamentmanager' ); ?></button>
+					<?php endif; ?>
+				</div>
+				<div class="tm-team-logo-control">
+					<div class="tm-team-logo-preview">
+						<?php if ( $logo_src ) : ?>
+							<img src="<?php echo esc_url( $logo_src ); ?>" alt="">
+						<?php endif; ?>
+					</div>
+					<input
+						type="hidden"
+						class="tm-team-logo-id"
+						name="team_logos[<?php echo esc_attr( $index ); ?>]"
+						value="<?php echo intval( $logo_id ); ?>">
+					<button type="button" class="button tm-select-team-logo"><?php esc_html_e( 'Select Logo', 'turnamentmanager' ); ?></button>
+					<button type="button" class="button tm-remove-team-logo"><?php esc_html_e( 'Remove Logo', 'turnamentmanager' ); ?></button>
+				</div>
+				<label class="tm-team-players">
+					<span><?php esc_html_e( 'Players', 'turnamentmanager' ); ?></span>
+					<textarea
+						name="team_players[<?php echo esc_attr( $index ); ?>]"
+						rows="4"
+						placeholder="<?php esc_attr_e( 'Optional, one player per line.', 'turnamentmanager' ); ?>"><?php echo esc_textarea( $players ); ?></textarea>
+				</label>
+			</section>
+			<?php
+		}
+
+		/**
+		 * Gets the configured tournament rounds.
+		 *
+		 * @param int $post_id Tournament post id.
+		 *
+		 * @return array[]
+		 */
+		private function get_round_config( $post_id ) {
+			$round_config = get_post_meta( $post_id, 'tm_round_config', true );
+
+			if ( is_array( $round_config ) && 0 < count( $round_config ) ) {
+				return $round_config;
+			}
+
+			return array(
+				array(
+					'label' => __( 'Round 1', 'turnamentmanager' ),
+					'type'  => 'knockout',
+				),
+			);
+		}
+
+		/**
+		 * Gets round match type labels.
+		 *
+		 * @return string[]
+		 */
+		private function get_round_match_types() {
+			return array(
+				'knockout'     => __( 'Knockout', 'turnamentmanager' ),
+				'single_match' => __( 'Single Match', 'turnamentmanager' ),
+				'round_robin'  => __( 'Round Robin', 'turnamentmanager' ),
+			);
+		}
+
+		/**
+		 * Renders the round configuration editor.
+		 *
+		 * @param array[] $round_config Round config.
+		 */
+		private function render_round_config_editor( $round_config ) {
+			$match_types = $this->get_round_match_types();
+			?>
+			<div class="tm-round-config" data-next-index="<?php echo esc_attr( count( $round_config ) ); ?>">
+				<h2><?php esc_html_e( 'Rounds & Match Types', 'turnamentmanager' ); ?></h2>
+				<div class="tm-round-config-list">
+					<?php foreach ( $round_config as $index => $round ) : ?>
+						<?php $this->render_round_config_row( $round, intval( $index ), $match_types ); ?>
+					<?php endforeach; ?>
+				</div>
+				<button type="button" class="button tm-add-round"><?php esc_html_e( 'Add Round', 'turnamentmanager' ); ?></button>
+				<script type="text/html" class="tm-round-template">
+					<?php
+					$this->render_round_config_row(
+						array(
+							'label' => '',
+							'type'  => 'single_match',
+						),
+						'__INDEX__',
+						$match_types
+					);
+					?>
+				</script>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Renders a single round config row.
+		 *
+		 * @param array      $round Round config.
+		 * @param int|string $index Input index.
+		 * @param string[]   $match_types Match type labels.
+		 */
+		private function render_round_config_row( $round, $index, $match_types ) {
+			$label = isset( $round['label'] ) ? $round['label'] : '';
+			$type  = isset( $round['type'] ) && isset( $match_types[ $round['type'] ] ) ? $round['type'] : 'single_match';
+			?>
+			<div class="tm-round-config-row">
+				<label>
+					<span><?php esc_html_e( 'Round Name', 'turnamentmanager' ); ?></span>
+					<input
+						type="text"
+						name="round_labels[<?php echo esc_attr( $index ); ?>]"
+						value="<?php echo esc_attr( $label ); ?>"
+						placeholder="<?php echo esc_attr( sprintf( __( 'Round %d', 'turnamentmanager' ), is_numeric( $index ) ? intval( $index ) + 1 : 1 ) ); ?>">
+				</label>
+				<label>
+					<span><?php esc_html_e( 'Match Type', 'turnamentmanager' ); ?></span>
+					<select name="round_types[<?php echo esc_attr( $index ); ?>]">
+						<?php foreach ( $match_types as $match_type => $match_type_label ) : ?>
+							<option value="<?php echo esc_attr( $match_type ); ?>" <?php selected( $type, $match_type ); ?>><?php echo esc_html( $match_type_label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+				<button type="button" class="button-link-delete tm-remove-round"><?php esc_html_e( 'Remove Round', 'turnamentmanager' ); ?></button>
+			</div>
+			<?php
 		}
 
 		/**
@@ -269,6 +499,8 @@ if ( ! class_exists( 'Admin' ) ) {
 			}
 
 			$seed_notes = $this->seed_tournament_notes();
+			$teams      = $this->get_tournament_teams( $id );
+			$round_config = $this->get_round_config( $id );
 
 			?>
 			<div class="wrap">
@@ -285,42 +517,25 @@ if ( ! class_exists( 'Admin' ) ) {
 				<form
 					id="turnamentmanager-form"
 					action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-					<table class="form-table" role="presentation">
-						<tr class="form-field">
-							<th scope="row">
-								<label for="competition_id"><?php esc_html_e( 'Enter Competitors', 'turnamentmanager' ); ?></label>
-							</th>
-							<td>
-								<textarea
-									id="competitors"
-									name="competitors"
-									rows="16"
-									placeholder="<?php esc_html_e( 'Enter one competitor per line.', 'turnamentmanager' ); ?>"
-								><?php echo esc_html( get_post_meta( $id, 'tm_competitors', true ) ); ?></textarea>
-								<?php if ( 0 < count( $seed_notes ) ) : ?>
-									<p class="description"><?php echo wp_kses_post( implode( ' ', $seed_notes ) ); ?></p>
-								<?php endif; ?>
-							</td>
-						</tr>
-						<tr class="form-field">
-							<th scope="row">
-								<label for="seeding"><?php esc_html_e( 'Randomize Seeding', 'turnamentmanager' ); ?></label>
-							</th>
-							<td>
-								<label class="tm-slider rounded">
-									<input type="checkbox" id="seeding" name="seeding">
-									<span class="tm-toggle"></span>
-									<span
-										class="tm-text"
-										data-checked-text="<?php esc_html_e( 'Randomize competitor seeding on Start.', 'turnamentmanager' ); ?>"
-										data-unchecked-text="<?php esc_html_e( 'Do not randomize competitor seeding.', 'turnamentmanager' ); ?>"></span>
-								</label>
-							</td>
-						</tr>
-					</table>
+					<?php $this->render_team_editor( $teams, true ); ?>
+					<?php if ( 0 < count( $seed_notes ) ) : ?>
+						<p class="description"><?php echo wp_kses_post( implode( ' ', $seed_notes ) ); ?></p>
+					<?php endif; ?>
+					<?php $this->render_round_config_editor( $round_config ); ?>
+					<p>
+						<label class="tm-slider rounded">
+							<input type="checkbox" id="seeding" name="seeding">
+							<span class="tm-toggle"></span>
+							<span
+								class="tm-text"
+								data-checked-text="<?php esc_html_e( 'Randomize competitor seeding on Start.', 'turnamentmanager' ); ?>"
+								data-unchecked-text="<?php esc_html_e( 'Do not randomize competitor seeding.', 'turnamentmanager' ); ?>"></span>
+						</label>
+					</p>
 					<p class="submit">
 						<input type="hidden" name="id" value="<?php echo intval( $id ); ?>">
 						<input type="hidden" name="action" value="start_tournament">
+						<input type="hidden" name="competitors" class="tm-legacy-competitors-input" value="<?php echo esc_attr( implode( "\n", wp_list_pluck( $teams, 'name' ) ) ); ?>">
 						<input
 							type="hidden" name="_wpnonce"
 							value="<?php echo esc_html( wp_create_nonce( 'start-tournament_' . $id ) ); ?>">
@@ -344,6 +559,26 @@ if ( ! class_exists( 'Admin' ) ) {
 		 */
 		private function get_match_positions( $match_data ) {
 			$positions             = array();
+			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] && isset( $match_data['matches'] ) && is_array( $match_data['matches'] ) ) {
+				$round_counts = array();
+
+				foreach ( $match_data['matches'] as $match_id => $match ) {
+					$round = isset( $match['round'] ) ? intval( $match['round'] ) : 1;
+					if ( ! isset( $round_counts[ $round ] ) ) {
+						$round_counts[ $round ] = 0;
+					}
+					++$round_counts[ $round ];
+
+					$positions[ $match_id ] = array(
+						'round'       => $round,
+						'match'       => $round_counts[ $round ],
+						'round_label' => isset( $match['round_label'] ) ? $match['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round ),
+					);
+				}
+
+				return $positions;
+			}
+
 			$total_rounds          = isset( $match_data['rounds'] ) ? intval( $match_data['rounds'] ) : 0;
 			$current_round_matches = pow( 2, $total_rounds - 1 );
 			$match_id              = 0;
@@ -376,6 +611,10 @@ if ( ! class_exists( 'Admin' ) ) {
 				return intval( $matches[ $match_id ]['winner_id'] );
 			}
 
+			if ( isset( $matches[ $match_id ]['match_type'] ) ) {
+				return null;
+			}
+
 			$next_spots = tm_calculate_next_spots( $competitor_count );
 			if ( ! isset( $next_spots[ $match_id ] ) || ! isset( $matches[ $next_spots[ $match_id ] ] ) ) {
 				return null;
@@ -383,6 +622,30 @@ if ( ! class_exists( 'Admin' ) ) {
 
 			$side = ( $match_id % 2 ) ? 'two_id' : 'one_id';
 			return isset( $matches[ $next_spots[ $match_id ] ][ $side ] ) ? intval( $matches[ $next_spots[ $match_id ] ][ $side ] ) : null;
+		}
+
+		/**
+		 * Gets the stored score values for both competitors in a match.
+		 *
+		 * @param array $match Match data.
+		 *
+		 * @return string[]
+		 */
+		private function get_match_scores( $match ) {
+			$scores = array(
+				'one' => isset( $match['result_one'] ) ? strval( $match['result_one'] ) : '',
+				'two' => isset( $match['result_two'] ) ? strval( $match['result_two'] ) : '',
+			);
+
+			if ( ( '' === $scores['one'] && '' === $scores['two'] ) && isset( $match['result'] ) ) {
+				$parts = preg_split( '/\s*[-:]\s*/', strval( $match['result'] ), 2 );
+				if ( is_array( $parts ) && 2 === count( $parts ) ) {
+					$scores['one'] = $parts[0];
+					$scores['two'] = $parts[1];
+				}
+			}
+
+			return $scores;
 		}
 
 		/**
@@ -425,47 +688,20 @@ if ( ! class_exists( 'Admin' ) ) {
 						<input type="hidden" name="id" value="<?php echo intval( $id ); ?>">
 						<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'tm-save-results_' . $id ) ); ?>">
 
-						<h2><?php esc_html_e( 'Teams', 'turnamentmanager' ); ?></h2>
-						<div class="tm-team-editor-grid">
-							<?php foreach ( $competitors as $competitor ) : ?>
-								<?php
-								$competitor_id = isset( $competitor['id'] ) ? intval( $competitor['id'] ) : 0;
-								$players       = isset( $competitor['players'] ) ? $competitor['players'] : '';
-								$logo_id       = isset( $competitor['logo_id'] ) ? intval( $competitor['logo_id'] ) : 0;
-								$logo_src      = $logo_id ? wp_get_attachment_image_url( $logo_id, 'thumbnail' ) : '';
-								?>
-								<section class="tm-team-card">
-									<h3><?php echo esc_html( $competitor['name'] ); ?></h3>
-									<div class="tm-team-logo-control">
-										<div class="tm-team-logo-preview">
-											<?php if ( $logo_src ) : ?>
-												<img src="<?php echo esc_url( $logo_src ); ?>" alt="">
-											<?php endif; ?>
-										</div>
-										<input
-											type="hidden"
-											class="tm-team-logo-id"
-											name="team_logos[<?php echo intval( $competitor_id ); ?>]"
-											value="<?php echo intval( $logo_id ); ?>">
-										<button type="button" class="button tm-select-team-logo"><?php esc_html_e( 'Select Logo', 'turnamentmanager' ); ?></button>
-										<button type="button" class="button tm-remove-team-logo"><?php esc_html_e( 'Remove Logo', 'turnamentmanager' ); ?></button>
-									</div>
-									<label class="tm-team-players">
-										<span><?php esc_html_e( 'Players', 'turnamentmanager' ); ?></span>
-										<textarea
-											name="team_players[<?php echo intval( $competitor_id ); ?>]"
-											rows="4"
-											placeholder="<?php esc_attr_e( 'Optional, one player per line.', 'turnamentmanager' ); ?>"><?php echo esc_textarea( $players ); ?></textarea>
-									</label>
-								</section>
-							<?php endforeach; ?>
-						</div>
-
 						<h2><?php esc_html_e( 'Matches', 'turnamentmanager' ); ?></h2>
 						<div class="tm-results-board">
 							<?php for ( $round = 1; $round <= intval( $match_data['rounds'] ); $round++ ) : ?>
 								<section class="tm-results-round">
-									<h2><?php echo esc_html( sprintf( __( 'Round %d', 'turnamentmanager' ), $round ) ); ?></h2>
+									<?php
+									$round_label = sprintf( __( 'Round %d', 'turnamentmanager' ), $round );
+									foreach ( $positions as $position ) {
+										if ( $round === $position['round'] && isset( $position['round_label'] ) ) {
+											$round_label = $position['round_label'];
+											break;
+										}
+									}
+									?>
+									<h2><?php echo esc_html( $round_label ); ?></h2>
 									<?php foreach ( $positions as $match_id => $position ) : ?>
 										<?php
 										if ( $round !== $position['round'] ) {
@@ -478,7 +714,7 @@ if ( ! class_exists( 'Admin' ) ) {
 											'two_id' => null,
 										);
 										$winner_id = $this->get_match_winner_id( $matches, $match_id, $competitor_count );
-										$result    = isset( $match['result'] ) ? $match['result'] : '';
+										$scores    = $this->get_match_scores( $match );
 										$one_id    = isset( $match['one_id'] ) ? $match['one_id'] : null;
 										$two_id    = isset( $match['two_id'] ) ? $match['two_id'] : null;
 										?>
@@ -493,29 +729,32 @@ if ( ! class_exists( 'Admin' ) ) {
 														<?php checked( null, $winner_id ); ?>>
 													<span><?php esc_html_e( 'No winner yet', 'turnamentmanager' ); ?></span>
 												</label>
-												<?php foreach ( array( $one_id, $two_id ) as $competitor_id ) : ?>
+												<?php foreach ( array( 'one' => $one_id, 'two' => $two_id ) as $side => $competitor_id ) : ?>
 													<?php if ( null === $competitor_id || ! isset( $competitors[ $competitor_id ] ) ) : ?>
 														<div class="tm-result-empty"><?php esc_html_e( 'Opponent not decided', 'turnamentmanager' ); ?></div>
 													<?php else : ?>
-														<label class="tm-result-option">
-															<input
-																type="radio"
-																name="winners[<?php echo intval( $match_id ); ?>]"
-																value="<?php echo intval( $competitor_id ); ?>"
-																<?php checked( $winner_id, $competitor_id ); ?>>
-															<span><?php echo esc_html( $competitors[ $competitor_id ]['name'] ); ?></span>
-														</label>
+														<div class="tm-result-team-row">
+															<label class="tm-result-option">
+																<input
+																	type="radio"
+																	name="winners[<?php echo intval( $match_id ); ?>]"
+																	value="<?php echo intval( $competitor_id ); ?>"
+																	<?php checked( $winner_id, $competitor_id ); ?>>
+																<span><?php echo esc_html( $competitors[ $competitor_id ]['name'] ); ?></span>
+															</label>
+															<label class="tm-result-team-score">
+																<span><?php esc_html_e( 'Result', 'turnamentmanager' ); ?></span>
+																<input
+																	type="text"
+																	name="result_scores[<?php echo intval( $match_id ); ?>][<?php echo esc_attr( $side ); ?>]"
+																	value="<?php echo esc_attr( $scores[ $side ] ); ?>"
+																	placeholder="0"
+																	aria-label="<?php echo esc_attr( sprintf( __( 'Result for %s', 'turnamentmanager' ), $competitors[ $competitor_id ]['name'] ) ); ?>">
+															</label>
+														</div>
 													<?php endif; ?>
 												<?php endforeach; ?>
 											</div>
-											<label class="tm-result-score">
-												<span><?php esc_html_e( 'Result', 'turnamentmanager' ); ?></span>
-												<input
-													type="text"
-													name="results[<?php echo intval( $match_id ); ?>]"
-													value="<?php echo esc_attr( $result ); ?>"
-													placeholder="<?php esc_attr_e( 'Optional, e.g. 3-5', 'turnamentmanager' ); ?>">
-											</label>
 										</div>
 									<?php endforeach; ?>
 								</section>
@@ -551,36 +790,52 @@ if ( ! class_exists( 'Admin' ) ) {
 				exit;
 			}
 
-			$submitted_results = isset( $_POST['results'] ) && is_array( $_POST['results'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['results'] ) ) : array();
-			$submitted_players = isset( $_POST['team_players'] ) && is_array( $_POST['team_players'] ) ? array_map( 'sanitize_textarea_field', wp_unslash( $_POST['team_players'] ) ) : array();
-			$submitted_logos   = isset( $_POST['team_logos'] ) && is_array( $_POST['team_logos'] ) ? array_map( 'intval', wp_unslash( $_POST['team_logos'] ) ) : array();
+			$submitted_results       = isset( $_POST['results'] ) && is_array( $_POST['results'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['results'] ) ) : array();
+			$submitted_result_scores = isset( $_POST['result_scores'] ) && is_array( $_POST['result_scores'] ) ? wp_unslash( $_POST['result_scores'] ) : array();
 			$submitted_winners = array();
 			if ( isset( $_POST['winners'] ) && is_array( $_POST['winners'] ) ) {
 				foreach ( wp_unslash( $_POST['winners'] ) as $match_id => $winner_id ) {
 					$submitted_winners[ intval( $match_id ) ] = '' === $winner_id ? null : intval( $winner_id );
 				}
 			}
+
+			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] ) {
+				foreach ( $match_data['matches'] as $match_id => $match ) {
+					$match_id  = intval( $match_id );
+					$one_id    = isset( $match['one_id'] ) ? $match['one_id'] : null;
+					$two_id    = isset( $match['two_id'] ) ? $match['two_id'] : null;
+					$winner_id = isset( $submitted_winners[ $match_id ] ) ? $submitted_winners[ $match_id ] : null;
+					$score_one = '';
+					$score_two = '';
+
+					if ( isset( $submitted_result_scores[ $match_id ] ) && is_array( $submitted_result_scores[ $match_id ] ) ) {
+						$score_one = isset( $submitted_result_scores[ $match_id ]['one'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['one'] ) ) : '';
+						$score_two = isset( $submitted_result_scores[ $match_id ]['two'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['two'] ) ) : '';
+					}
+
+					unset( $match_data['matches'][ $match_id ]['winner_id'], $match_data['matches'][ $match_id ]['result'], $match_data['matches'][ $match_id ]['result_one'], $match_data['matches'][ $match_id ]['result_two'] );
+
+					if ( '' !== $score_one || '' !== $score_two ) {
+						$match_data['matches'][ $match_id ]['result']     = $score_one . '-' . $score_two;
+						$match_data['matches'][ $match_id ]['result_one'] = $score_one;
+						$match_data['matches'][ $match_id ]['result_two'] = $score_two;
+					}
+
+					if ( null !== $winner_id && in_array( $winner_id, array( $one_id, $two_id ), true ) ) {
+						$match_data['matches'][ $match_id ]['winner_id'] = $winner_id;
+					}
+				}
+
+				update_post_meta( $id, 'tm_match_data', $match_data );
+				wp_safe_redirect( admin_url( 'admin.php?page=manage_tournament_results&id=' . $id . '&_wpnonce=' . wp_create_nonce( 'manage-tournament-results_' . $id ) ) );
+				exit;
+			}
+
 			$competitor_count  = count( $match_data['competitors'] );
 			$total_matches     = pow( 2, intval( $match_data['rounds'] ) ) - 1;
 			$first_round_count = pow( 2, intval( $match_data['rounds'] ) - 1 );
 			$next_spots        = tm_calculate_next_spots( $competitor_count );
 			$rebuilt_matches   = array();
-
-			foreach ( $match_data['competitors'] as $competitor_id => $competitor ) {
-				$competitor_id = intval( $competitor_id );
-
-				if ( isset( $submitted_players[ $competitor_id ] ) && '' !== trim( $submitted_players[ $competitor_id ] ) ) {
-					$match_data['competitors'][ $competitor_id ]['players'] = $submitted_players[ $competitor_id ];
-				} else {
-					unset( $match_data['competitors'][ $competitor_id ]['players'] );
-				}
-
-				if ( isset( $submitted_logos[ $competitor_id ] ) && 0 < intval( $submitted_logos[ $competitor_id ] ) ) {
-					$match_data['competitors'][ $competitor_id ]['logo_id'] = intval( $submitted_logos[ $competitor_id ] );
-				} else {
-					unset( $match_data['competitors'][ $competitor_id ]['logo_id'] );
-				}
-			}
 
 			for ( $match_id = 0; $match_id <= $total_matches; $match_id++ ) {
 				$rebuilt_matches[ $match_id ] = array(
@@ -606,11 +861,25 @@ if ( ! class_exists( 'Admin' ) ) {
 				$two_id    = $rebuilt_matches[ $match_id ]['two_id'];
 				$winner_id = isset( $submitted_winners[ $match_id ] ) ? intval( $submitted_winners[ $match_id ] ) : null;
 				$result    = isset( $submitted_results[ $match_id ] ) ? trim( $submitted_results[ $match_id ] ) : '';
+				$score_one = '';
+				$score_two = '';
 
-				unset( $rebuilt_matches[ $match_id ]['winner_id'], $rebuilt_matches[ $match_id ]['result'] );
+				if ( isset( $submitted_result_scores[ $match_id ] ) && is_array( $submitted_result_scores[ $match_id ] ) ) {
+					$score_one = isset( $submitted_result_scores[ $match_id ]['one'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['one'] ) ) : '';
+					$score_two = isset( $submitted_result_scores[ $match_id ]['two'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['two'] ) ) : '';
+					$result    = ( '' !== $score_one || '' !== $score_two ) ? $score_one . '-' . $score_two : '';
+				}
+
+				unset( $rebuilt_matches[ $match_id ]['winner_id'], $rebuilt_matches[ $match_id ]['result'], $rebuilt_matches[ $match_id ]['result_one'], $rebuilt_matches[ $match_id ]['result_two'] );
 
 				if ( null === $winner_id && ( null === $one_id xor null === $two_id ) ) {
 					$winner_id = null === $one_id ? $two_id : $one_id;
+				}
+
+				if ( '' !== $result ) {
+					$rebuilt_matches[ $match_id ]['result']     = $result;
+					$rebuilt_matches[ $match_id ]['result_one'] = $score_one;
+					$rebuilt_matches[ $match_id ]['result_two'] = $score_two;
 				}
 
 				if ( null === $winner_id || ! in_array( $winner_id, array( $one_id, $two_id ), true ) ) {
@@ -618,9 +887,6 @@ if ( ! class_exists( 'Admin' ) ) {
 				}
 
 				$rebuilt_matches[ $match_id ]['winner_id'] = $winner_id;
-				if ( '' !== $result ) {
-					$rebuilt_matches[ $match_id ]['result'] = $result;
-				}
 
 				if ( isset( $next_spots[ $match_id ] ) ) {
 					$next_match_id = $next_spots[ $match_id ];
@@ -1028,24 +1294,14 @@ if ( ! class_exists( 'Admin' ) ) {
 
 			// Create custom nonce.
 			wp_nonce_field( 'tm_save_competitors_data', 'tm_competitors_nonce' );
+			wp_nonce_field( 'tm_save_team_data', 'tm_team_nonce' );
 
-			// Retrieve a list of competitors to display.
-			$competitors = get_post_meta( $post->ID, 'tm_competitors', true );
-			$status      = get_post_meta( $post->ID, 'tm_status', true );
-			$seed_notes  = $this->seed_tournament_notes();
+			$teams      = $this->get_tournament_teams( $post->ID );
+			$status     = get_post_meta( $post->ID, 'tm_status', true );
+			$seed_notes = $this->seed_tournament_notes();
 			?>
-			<span class="tm-meta-box-title">
-				<label for="tm_competitors"><?php esc_html_e( 'Competitors', 'turnamentmanager' ); ?></label>
-			</span>
 			<div class="tm-meta-box-content">
-				<textarea
-					id="tm_competitors"
-					name="tm_competitors"
-					rows="16"
-					style="width:100%"
-					<?php echo ( 'open' === $status ) ? '' : 'disabled'; ?>
-						placeholder="<?php esc_html_e( 'Enter one competitor per line.', 'turnamentmanager' ); ?>"
-				><?php echo isset( $competitors ) ? esc_html( $competitors ) : ''; ?></textarea>
+				<?php $this->render_team_editor( $teams, 'open' === $status ); ?>
 				<?php if ( 0 < count( $seed_notes ) ) : ?>
 					<p class="description"><?php echo wp_kses_post( implode( ' ', $seed_notes ) ); ?></p>
 				<?php endif; ?>
@@ -1054,19 +1310,218 @@ if ( ! class_exists( 'Admin' ) ) {
 		}
 
 		/**
-		 * Adds meta boxes to the tm-tournament post type.
+		 * Renders the team editor directly on the tournament edit screen.
 		 *
-		 * @since 1.0.0
+		 * @param WP_Post $post Post object.
+		 *
+		 * @since 1.3.2
 		 */
-		public function add_meta_boxes() {
-			add_meta_box(
-				'tm-competitors-meta-box',
-				esc_html__( 'Tournament Competitors', 'turnamentmanager' ),
-				array( $this, 'render_tournament_competitors_meta_box' ),
-				'tm-tournament',
-				'normal',
-				'high'
-			);
+		public function render_tournament_teams_panel( $post ) {
+			if ( ! is_object( $post ) || 'tm-tournament' !== $post->post_type ) {
+				return;
+			}
+
+			wp_nonce_field( 'tm_save_competitors_data', 'tm_competitors_nonce' );
+			wp_nonce_field( 'tm_save_team_data', 'tm_team_nonce' );
+
+			$teams      = $this->get_tournament_teams( $post->ID );
+			$status     = get_post_meta( $post->ID, 'tm_status', true );
+			$seed_notes = $this->seed_tournament_notes();
+			$round_config = $this->get_round_config( $post->ID );
+			?>
+			<div class="tm-team-editor-panel">
+				<?php $this->render_team_editor( $teams, 'open' === $status ); ?>
+				<?php if ( 0 < count( $seed_notes ) ) : ?>
+					<p class="description"><?php echo wp_kses_post( implode( ' ', $seed_notes ) ); ?></p>
+				<?php endif; ?>
+				<?php if ( 'open' === $status ) : ?>
+					<?php $this->render_round_config_editor( $round_config ); ?>
+				<?php endif; ?>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Renders team logo and player fields for a tournament.
+		 *
+		 * @param WP_Post $post Post object.
+		 *
+		 * @since 1.3.2
+		 */
+		public function render_tournament_teams_meta_box( $post ) {
+			wp_nonce_field( 'tm_save_team_data', 'tm_team_nonce' );
+
+			$match_data = get_post_meta( $post->ID, 'tm_match_data', true );
+			if ( ! is_array( $match_data ) || ! isset( $match_data['competitors'] ) || ! is_array( $match_data['competitors'] ) ) {
+				?>
+				<p><?php esc_html_e( 'Start this tournament before editing teams.', 'turnamentmanager' ); ?></p>
+				<?php
+				return;
+			}
+			?>
+			<div class="tm-team-editor-grid">
+				<?php foreach ( $match_data['competitors'] as $competitor ) : ?>
+					<?php
+					$competitor_id = isset( $competitor['id'] ) ? intval( $competitor['id'] ) : 0;
+					$players       = isset( $competitor['players'] ) ? $competitor['players'] : '';
+					$logo_id       = isset( $competitor['logo_id'] ) ? intval( $competitor['logo_id'] ) : 0;
+					$logo_src      = $logo_id ? wp_get_attachment_image_url( $logo_id, 'thumbnail' ) : '';
+					?>
+					<section class="tm-team-card">
+						<h3><?php echo esc_html( $competitor['name'] ); ?></h3>
+						<div class="tm-team-logo-control">
+							<div class="tm-team-logo-preview">
+								<?php if ( $logo_src ) : ?>
+									<img src="<?php echo esc_url( $logo_src ); ?>" alt="">
+								<?php endif; ?>
+							</div>
+							<input
+								type="hidden"
+								class="tm-team-logo-id"
+								name="team_logos[<?php echo intval( $competitor_id ); ?>]"
+								value="<?php echo intval( $logo_id ); ?>">
+							<button type="button" class="button tm-select-team-logo"><?php esc_html_e( 'Select Logo', 'turnamentmanager' ); ?></button>
+							<button type="button" class="button tm-remove-team-logo"><?php esc_html_e( 'Remove Logo', 'turnamentmanager' ); ?></button>
+						</div>
+						<label class="tm-team-players">
+							<span><?php esc_html_e( 'Players', 'turnamentmanager' ); ?></span>
+							<textarea
+								name="team_players[<?php echo intval( $competitor_id ); ?>]"
+								rows="4"
+								placeholder="<?php esc_attr_e( 'Optional, one player per line.', 'turnamentmanager' ); ?>"><?php echo esc_textarea( $players ); ?></textarea>
+						</label>
+					</section>
+				<?php endforeach; ?>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Saves team logo and player fields from the tournament edit screen.
+		 *
+		 * @param int $post_id Post id.
+		 *
+		 * @since 1.3.2
+		 */
+		public function save_team_meta( $post_id ) {
+			$is_auto_save   = wp_is_post_autosave( $post_id );
+			$is_revision    = wp_is_post_revision( $post_id );
+			$is_valid_nonce = isset( $_POST['tm_team_nonce'] ) && wp_verify_nonce( sanitize_key( $_POST['tm_team_nonce'] ), 'tm_save_team_data' );
+
+			if ( $is_auto_save || $is_revision || ! $is_valid_nonce || ! current_user_can( 'manage_tm' ) ) {
+				return;
+			}
+
+			$submitted_names   = isset( $_POST['team_names'] ) && is_array( $_POST['team_names'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['team_names'] ) ) : array();
+			$submitted_players = isset( $_POST['team_players'] ) && is_array( $_POST['team_players'] ) ? array_map( 'sanitize_textarea_field', wp_unslash( $_POST['team_players'] ) ) : array();
+			$submitted_logos   = isset( $_POST['team_logos'] ) && is_array( $_POST['team_logos'] ) ? array_map( 'intval', wp_unslash( $_POST['team_logos'] ) ) : array();
+			$match_data        = get_post_meta( $post_id, 'tm_match_data', true );
+
+			if ( ! is_array( $match_data ) || ! isset( $match_data['competitors'] ) || ! is_array( $match_data['competitors'] ) ) {
+				$teams = array();
+
+				foreach ( $submitted_names as $team_id => $team_name ) {
+					$team_name = trim( $team_name );
+
+					if ( '' === $team_name ) {
+						continue;
+					}
+
+					$team = array(
+						'id'   => count( $teams ),
+						'name' => $team_name,
+					);
+
+					if ( isset( $submitted_players[ $team_id ] ) && '' !== trim( $submitted_players[ $team_id ] ) ) {
+						$team['players'] = $submitted_players[ $team_id ];
+					}
+
+					if ( isset( $submitted_logos[ $team_id ] ) && 0 < intval( $submitted_logos[ $team_id ] ) ) {
+						$team['logo_id'] = intval( $submitted_logos[ $team_id ] );
+					}
+
+					$teams[] = $team;
+				}
+
+				update_post_meta( $post_id, 'tm_team_data', $teams );
+				return;
+			}
+
+			foreach ( $match_data['competitors'] as $competitor_id => $competitor ) {
+				$competitor_id = intval( $competitor_id );
+
+				if ( isset( $submitted_players[ $competitor_id ] ) && '' !== trim( $submitted_players[ $competitor_id ] ) ) {
+					$match_data['competitors'][ $competitor_id ]['players'] = $submitted_players[ $competitor_id ];
+				} else {
+					unset( $match_data['competitors'][ $competitor_id ]['players'] );
+				}
+
+				if ( isset( $submitted_logos[ $competitor_id ] ) && 0 < intval( $submitted_logos[ $competitor_id ] ) ) {
+					$match_data['competitors'][ $competitor_id ]['logo_id'] = intval( $submitted_logos[ $competitor_id ] );
+				} else {
+					unset( $match_data['competitors'][ $competitor_id ]['logo_id'] );
+				}
+			}
+
+			update_post_meta( $post_id, 'tm_match_data', $match_data );
+		}
+
+		/**
+		 * Saves the round configuration from the tournament edit screen.
+		 *
+		 * @param int $post_id Post id.
+		 */
+		public function save_round_config_meta( $post_id ) {
+			$is_auto_save   = wp_is_post_autosave( $post_id );
+			$is_revision    = wp_is_post_revision( $post_id );
+			$is_valid_nonce = isset( $_POST['tm_team_nonce'] ) && wp_verify_nonce( sanitize_key( $_POST['tm_team_nonce'] ), 'tm_save_team_data' );
+
+			if ( $is_auto_save || $is_revision || ! $is_valid_nonce || ! current_user_can( 'manage_tm' ) ) {
+				return;
+			}
+
+			$this->save_round_config_from_request( $post_id );
+		}
+
+		/**
+		 * Saves round configuration from request data.
+		 *
+		 * @param int $post_id Post id.
+		 */
+		private function save_round_config_from_request( $post_id ) {
+			if ( ! isset( $_POST['round_types'] ) || ! is_array( $_POST['round_types'] ) ) {
+				return;
+			}
+
+			$match_types = $this->get_round_match_types();
+			$labels      = isset( $_POST['round_labels'] ) && is_array( $_POST['round_labels'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['round_labels'] ) ) : array();
+			$types       = array_map( 'sanitize_key', wp_unslash( $_POST['round_types'] ) );
+			$config      = array();
+
+			foreach ( $types as $index => $type ) {
+				if ( ! isset( $match_types[ $type ] ) ) {
+					continue;
+				}
+
+				$label = isset( $labels[ $index ] ) ? trim( $labels[ $index ] ) : '';
+				if ( '' === $label ) {
+					$label = sprintf( __( 'Round %d', 'turnamentmanager' ), count( $config ) + 1 );
+				}
+
+				$config[] = array(
+					'label' => $label,
+					'type'  => $type,
+				);
+			}
+
+			if ( 0 === count( $config ) ) {
+				$config[] = array(
+					'label' => __( 'Round 1', 'turnamentmanager' ),
+					'type'  => 'single_match',
+				);
+			}
+
+			update_post_meta( $post_id, 'tm_round_config', $config );
 		}
 
 		/**

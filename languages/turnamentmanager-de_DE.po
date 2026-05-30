@@ -490,3 +490,167 @@ msgid "Competitors must be unique. The following competitor appears more than on
 msgid_plural "Competitors must be unique. The following competitors appear more than once: %s"
 msgstr[0] "Teilnehmer müssen eindeutig sein. Folgender Teilnehmer kommt mehr als einmal vor: %s"
 msgstr[1] "Teilnehmer müssen eindeutig sein. Folgende Teilnehmer kommen mehr als einmal vor: %s"
+
+#: includes/classes/class-initialize.php:212
+msgid "Optional result for the match."
+msgstr "Optionales Ergebnis für das Spiel."
+
+#: includes/classes/class-admin.php:209, includes/classes/class-admin.php:210, includes/classes/class-admin.php:1211
+msgid "Manage Results"
+msgstr "Ergebnisse verwalten"
+
+#: includes/classes/class-admin.php:408
+msgid "Manage Results: %s"
+msgstr "Ergebnisse verwalten: %s"
+
+#: includes/classes/class-admin.php:409
+msgid "Back to Tournaments"
+msgstr "Zurück zu Turnieren"
+
+#: includes/classes/class-admin.php:414
+msgid "Start this tournament before managing results."
+msgstr "Starten Sie dieses Turnier, bevor Sie Ergebnisse verwalten."
+
+#: includes/classes/class-admin.php:253
+msgid "Add each team once and list the players below it."
+msgstr "Fügen Sie jedes Team einmal hinzu und tragen Sie die Spieler darunter ein."
+
+#: includes/classes/class-admin.php:254
+msgid "Unless randomized below, teams are seeded in the order entered above."
+msgstr "Sofern unten nicht zufällig gesetzt, werden die Teams in der oben eingegebenen Reihenfolge gesetzt."
+
+#: includes/classes/class-admin.php:314
+msgid "Add Team"
+msgstr "Team hinzufügen"
+
+#: includes/classes/class-admin.php:348
+msgid "Team Name"
+msgstr "Teamname"
+
+#: includes/classes/class-admin.php:354
+msgid "Team name"
+msgstr "Teamname"
+
+#: includes/classes/class-admin.php:358
+msgid "Remove Team"
+msgstr "Team entfernen"
+
+#: includes/classes/class-admin.php:413
+msgid "Knockout"
+msgstr "K.-o.-Runde"
+
+#: includes/classes/class-admin.php:414
+msgid "Single Match"
+msgstr "Einzelspiel"
+
+#: includes/classes/class-admin.php:415
+msgid "Round Robin"
+msgstr "Jeder gegen jeden"
+
+#: includes/classes/class-admin.php:428
+msgid "Rounds & Match Types"
+msgstr "Runden & Matcharten"
+
+#: includes/classes/class-admin.php:434
+msgid "Add Round"
+msgstr "Runde hinzufügen"
+
+#: includes/classes/class-admin.php:464
+msgid "Round Name"
+msgstr "Rundenname"
+
+#: includes/classes/class-admin.php:472
+msgid "Match Type"
+msgstr "Matchart"
+
+#: includes/classes/class-admin.php:479
+msgid "Remove Round"
+msgstr "Runde entfernen"
+
+#: includes/classes/class-admin.php:1044
+msgid "Start this tournament before editing teams."
+msgstr "Starten Sie dieses Turnier, bevor Sie Teams bearbeiten."
+
+#: includes/classes/class-initialize.php:500
+msgid "The total number of competitors must be less than or equal to 256."
+msgstr "Die Gesamtzahl der Teams darf höchstens 256 betragen."
+
+#: includes/classes/class-initialize.php:507
+msgid "Single match and round robin rounds require at least 2 teams."
+msgstr "Einzelspiele und Jeder-gegen-jeden-Runden benötigen mindestens 2 Teams."
+
+#: includes/classes/class-initialize.php:511
+msgid "Knockout rounds require at least 4 teams."
+msgstr "K.-o.-Runden benötigen mindestens 4 Teams."
+
+#: includes/classes/class-admin.php:428
+msgid "Teams"
+msgstr "Mannschaften"
+
+#: includes/classes/class-admin.php:450
+msgid "Select Logo"
+msgstr "Logo auswählen"
+
+#: includes/classes/class-admin.php:451
+msgid "Remove Logo"
+msgstr "Logo entfernen"
+
+#: includes/classes/class-admin.php:454, includes/classes/class-shortcodes.php:317
+msgid "Players"
+msgstr "Spieler"
+
+#: includes/classes/class-admin.php:458
+msgid "Optional, one player per line."
+msgstr "Optional, ein Spieler pro Zeile."
+
+#: includes/classes/class-admin.php:464
+msgid "Matches"
+msgstr "Spiele"
+
+#: includes/classes/class-admin.php:468
+msgid "Round %d"
+msgstr "Runde %d"
+
+#: includes/classes/class-admin.php:486
+msgid "Match %d"
+msgstr "Spiel %d"
+
+#: includes/classes/class-admin.php:494
+msgid "No winner yet"
+msgstr "Noch kein Sieger"
+
+#: includes/classes/class-admin.php:498
+msgid "Opponent not decided"
+msgstr "Gegner noch nicht entschieden"
+
+#: includes/classes/class-admin.php:512, includes/classes/class-shortcodes.php:230
+msgid "Result"
+msgstr "Ergebnis"
+
+#: includes/classes/class-admin.php:594
+msgid "Result for %s"
+msgstr "Ergebnis für %s"
+
+#: includes/classes/class-admin.php:517
+msgid "Optional, e.g. 3-5"
+msgstr "Optional, z. B. 3-5"
+
+#: includes/classes/class-admin.php:526
+msgid "Save Results"
+msgstr "Ergebnisse speichern"
+
+#: includes/classes/class-admin.php:545
+msgid "You do not have permission to manage tournament results."
+msgstr "Sie haben keine Berechtigung, Turnierergebnisse zu verwalten."
+
+#: includes/classes/class-admin.php:764
+msgid "Bracket Colors"
+msgstr "Turnierbaum-Farben"
+
+#: includes/classes/class-shortcodes.php:315
+msgid "Logo"
+msgstr "Logo"
+
+#: includes/classes/class-shortcodes.php:316
+msgid "Team"
+msgstr "Mannschaft"

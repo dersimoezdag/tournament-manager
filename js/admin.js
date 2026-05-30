@@ -95,48 +95,158 @@
 			return;
 		}
 
+		document.addEventListener( 'click', function ( event ) {
+			var select = event.target.closest( '.tm-select-team-logo' );
+			var remove = event.target.closest( '.tm-remove-team-logo' );
+
+			if ( ! select && ! remove ) {
+				return;
+			}
+
+			var control = event.target.closest( '.tm-team-logo-control' );
+			if ( ! control ) {
+				return;
+			}
+
+			var input = control.querySelector( '.tm-team-logo-id' );
+			var preview = control.querySelector( '.tm-team-logo-preview' );
+
+			event.preventDefault();
+
+			if ( remove ) {
+				input.value = '';
+				preview.innerHTML = '';
+				return;
+			}
+
+			var frame = wp.media(
+				{
+					title: 'Select team logo',
+					button: {
+						text: 'Use this logo',
+					},
+					multiple: false,
+					library: {
+						type: 'image',
+					},
+				}
+			);
+
+			frame.on( 'select', function () {
+				var attachment = frame.state().get( 'selection' ).first().toJSON();
+				var thumbnail = attachment.sizes && attachment.sizes.thumbnail ? attachment.sizes.thumbnail.url : attachment.url;
+
+				input.value = attachment.id;
+				preview.innerHTML = '<img src="' + thumbnail.replace( /"/g, '&quot;' ) + '" alt="">';
+			} );
+
+			frame.open();
+		} );
+	}
+
+	function setupTeamBuilder() {
 		Array.prototype.forEach.call(
-			document.querySelectorAll( '.tm-team-logo-control' ),
-			function ( control ) {
-				var input = control.querySelector( '.tm-team-logo-id' );
-				var preview = control.querySelector( '.tm-team-logo-preview' );
-				var select = control.querySelector( '.tm-select-team-logo' );
-				var remove = control.querySelector( '.tm-remove-team-logo' );
+			document.querySelectorAll( '.tm-team-builder' ),
+			function ( builder ) {
+				var grid = builder.querySelector( '.tm-team-editor-grid' );
+				var template = builder.querySelector( '.tm-team-template' );
+				var addButton = builder.querySelector( '.tm-add-team' );
+				var competitorsInput = builder.parentNode.querySelector( '.tm-competitors-input' );
+				var legacyCompetitorsInput = document.querySelector( '.tm-legacy-competitors-input' );
 
-				if ( select ) {
-					select.addEventListener( 'click', function ( event ) {
-						event.preventDefault();
+				function syncCompetitors() {
+					var names = [];
 
-						var frame = wp.media(
-							{
-								title: 'Select team logo',
-								button: {
-									text: 'Use this logo',
-								},
-								multiple: false,
-								library: {
-									type: 'image',
-								},
+					Array.prototype.forEach.call(
+						builder.querySelectorAll( '.tm-team-name' ),
+						function ( input ) {
+							var name = input.value.trim();
+
+							if ( name ) {
+								names.push( name );
 							}
-						);
+						}
+					);
 
-						frame.on( 'select', function () {
-							var attachment = frame.state().get( 'selection' ).first().toJSON();
-							var thumbnail = attachment.sizes && attachment.sizes.thumbnail ? attachment.sizes.thumbnail.url : attachment.url;
+					if ( competitorsInput ) {
+						competitorsInput.value = names.join( '\n' );
+					}
 
-							input.value = attachment.id;
-							preview.innerHTML = '<img src="' + thumbnail.replace( /"/g, '&quot;' ) + '" alt="">';
-						} );
+					if ( legacyCompetitorsInput ) {
+						legacyCompetitorsInput.value = names.join( '\n' );
+					}
+				}
 
-						frame.open();
+				builder.addEventListener( 'input', function ( event ) {
+					if ( event.target.classList.contains( 'tm-team-name' ) ) {
+						syncCompetitors();
+					}
+				} );
+
+				builder.addEventListener( 'click', function ( event ) {
+					var removeButton = event.target.closest( '.tm-remove-team' );
+
+					if ( ! removeButton ) {
+						return;
+					}
+
+					event.preventDefault();
+					removeButton.closest( '.tm-team-card' ).remove();
+					syncCompetitors();
+				} );
+
+				if ( addButton && template ) {
+					addButton.addEventListener( 'click', function ( event ) {
+						var index = parseInt( builder.dataset.nextIndex || '0', 10 );
+						var html = template.innerHTML.replace( /__INDEX__/g, index );
+						var container = document.createElement( 'div' );
+
+						event.preventDefault();
+						builder.dataset.nextIndex = index + 1;
+						container.innerHTML = html.trim();
+						grid.appendChild( container.firstElementChild );
+						syncCompetitors();
 					} );
 				}
 
-				if ( remove ) {
-					remove.addEventListener( 'click', function ( event ) {
+				if ( builder.closest( 'form' ) ) {
+					builder.closest( 'form' ).addEventListener( 'submit', syncCompetitors );
+				}
+
+				syncCompetitors();
+			}
+		);
+	}
+
+	function setupRoundConfig() {
+		Array.prototype.forEach.call(
+			document.querySelectorAll( '.tm-round-config' ),
+			function ( config ) {
+				var list = config.querySelector( '.tm-round-config-list' );
+				var template = config.querySelector( '.tm-round-template' );
+				var addButton = config.querySelector( '.tm-add-round' );
+
+				config.addEventListener( 'click', function ( event ) {
+					var removeButton = event.target.closest( '.tm-remove-round' );
+
+					if ( ! removeButton ) {
+						return;
+					}
+
+					event.preventDefault();
+					removeButton.closest( '.tm-round-config-row' ).remove();
+				} );
+
+				if ( addButton && template ) {
+					addButton.addEventListener( 'click', function ( event ) {
+						var index = parseInt( config.dataset.nextIndex || '0', 10 );
+						var html = template.innerHTML.replace( /__INDEX__/g, index );
+						var container = document.createElement( 'div' );
+
 						event.preventDefault();
-						input.value = '';
-						preview.innerHTML = '';
+						config.dataset.nextIndex = index + 1;
+						container.innerHTML = html.trim();
+						list.appendChild( container.firstElementChild );
 					} );
 				}
 			}
@@ -146,6 +256,8 @@
 	document.addEventListener( 'DOMContentLoaded', function () {
 		setupShortcodeCopy();
 		setupTabs();
+		setupTeamBuilder();
+		setupRoundConfig();
 		setupTeamLogos();
 	} );
 }() );

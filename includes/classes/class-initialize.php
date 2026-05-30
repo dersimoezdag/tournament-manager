@@ -479,7 +479,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 		 * @return bool Returns true if valid, false otherwise.
 		 * @since 1.0.0
 		 */
-		private function is_valid_competitors( $competitors_text, &$competitors ) {
+		private function is_valid_competitors( $competitors_text, &$competitors, $round_config = array() ) {
 			if ( 0 === strlen( $competitors_text ) ) {
 				return false;
 			}
@@ -495,10 +495,33 @@ if ( ! class_exists( 'Initialize' ) ) {
 				return __( 'Enter one competitor per line without any blank lines.', 'turnamentmanager' );
 			}
 
-			$validations = array(
-				new Competitor_Count( $competitors ),
-				new Unique_Competitors( $competitors ),
-			);
+			$competitor_count = count( $competitors );
+			if ( 256 < $competitor_count ) {
+				return __( 'The total number of competitors must be less than or equal to 256.', 'turnamentmanager' );
+			}
+
+			foreach ( $round_config as $round ) {
+				$type = isset( $round['type'] ) ? $round['type'] : 'knockout';
+
+				if ( in_array( $type, array( 'single_match', 'round_robin' ), true ) && 2 > $competitor_count ) {
+					return __( 'Single match and round robin rounds require at least 2 teams.', 'turnamentmanager' );
+				}
+
+				if ( 'knockout' === $type && 4 > $competitor_count ) {
+					return __( 'Knockout rounds require at least 4 teams.', 'turnamentmanager' );
+				}
+			}
+
+			if ( ! $this->uses_flexible_rounds( $round_config ) ) {
+				$validations = array(
+					new Competitor_Count( $competitors ),
+					new Unique_Competitors( $competitors ),
+				);
+			} else {
+				$validations = array(
+					new Unique_Competitors( $competitors ),
+				);
+			}
 
 			$validations = apply_filters( 'tm_competitors_validations', $validations );
 
@@ -516,6 +539,77 @@ if ( ! class_exists( 'Initialize' ) ) {
 		}
 
 		/**
+		 * Gets round configuration from request or saved tournament meta.
+		 *
+		 * @param int $post_id Tournament id.
+		 *
+		 * @return array[]
+		 */
+		private function get_round_config( $post_id ) {
+			$match_types = array( 'knockout', 'single_match', 'round_robin' );
+			$config      = array();
+
+			if ( isset( $_REQUEST['round_types'] ) && is_array( $_REQUEST['round_types'] ) ) {
+				$labels = isset( $_REQUEST['round_labels'] ) && is_array( $_REQUEST['round_labels'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_REQUEST['round_labels'] ) ) : array();
+				$types  = array_map( 'sanitize_key', wp_unslash( $_REQUEST['round_types'] ) );
+
+				foreach ( $types as $index => $type ) {
+					if ( ! in_array( $type, $match_types, true ) ) {
+						continue;
+					}
+
+					$label = isset( $labels[ $index ] ) ? trim( $labels[ $index ] ) : '';
+					if ( '' === $label ) {
+						$label = sprintf( __( 'Round %d', 'turnamentmanager' ), count( $config ) + 1 );
+					}
+
+					$config[] = array(
+						'label' => $label,
+						'type'  => $type,
+					);
+				}
+			}
+
+			if ( 0 === count( $config ) ) {
+				$saved_config = get_post_meta( $post_id, 'tm_round_config', true );
+				if ( is_array( $saved_config ) ) {
+					foreach ( $saved_config as $round ) {
+						$type = isset( $round['type'] ) && in_array( $round['type'], $match_types, true ) ? $round['type'] : 'knockout';
+						$config[] = array(
+							'label' => isset( $round['label'] ) && '' !== trim( $round['label'] ) ? $round['label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), count( $config ) + 1 ),
+							'type'  => $type,
+						);
+					}
+				}
+			}
+
+			if ( 0 === count( $config ) ) {
+				$config[] = array(
+					'label' => __( 'Round 1', 'turnamentmanager' ),
+					'type'  => 'knockout',
+				);
+			}
+
+			return $config;
+		}
+
+		/**
+		 * Determines whether a round config should use the flexible round data shape.
+		 *
+		 * @param array[] $round_config Round config.
+		 *
+		 * @return bool
+		 */
+		private function uses_flexible_rounds( $round_config ) {
+			if ( 1 !== count( $round_config ) ) {
+				return true;
+			}
+
+			$first_round = reset( $round_config );
+			return ! is_array( $first_round ) || ! isset( $first_round['type'] ) || 'knockout' !== $first_round['type'];
+		}
+
+		/**
 		 * Initializes match data for the tournament.
 		 *
 		 * @param string[] $competitors Array of competitors by name.
@@ -524,7 +618,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 		 * @return mixed Returns match data array.
 		 * @since 1.0.0
 		 */
-		private function get_match_data( $competitors, $seeding = 'manual' ) {
+		private function get_match_data( $competitors, $seeding = 'manual', $round_config = array() ) {
 			$competitor_count = count( $competitors );
 
 			if ( 'random' === $seeding ) {
@@ -539,6 +633,66 @@ if ( ! class_exists( 'Initialize' ) ) {
 				$competitors[ $i ] = array(
 					'id'   => $i,
 					'name' => $competitors[ $i ],
+				);
+			}
+
+			if ( $this->uses_flexible_rounds( $round_config ) ) {
+				$matches  = array();
+				$match_id = 0;
+
+				foreach ( $round_config as $round_index => $round ) {
+					$round_number = $round_index + 1;
+					$round_label  = isset( $round['label'] ) && '' !== trim( $round['label'] ) ? $round['label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round_number );
+					$type         = isset( $round['type'] ) ? $round['type'] : 'single_match';
+
+					if ( 'single_match' === $type ) {
+						$matches[] = array(
+							'id'          => $match_id,
+							'one_id'      => 0,
+							'two_id'      => 1,
+							'status'      => 'scheduled',
+							'round'       => $round_number,
+							'round_label' => $round_label,
+							'match_type'  => $type,
+						);
+						++$match_id;
+					} elseif ( 'round_robin' === $type ) {
+						for ( $one = 0; $one < $competitor_count; $one++ ) {
+							for ( $two = $one + 1; $two < $competitor_count; $two++ ) {
+								$matches[] = array(
+									'id'          => $match_id,
+									'one_id'      => $one,
+									'two_id'      => $two,
+									'status'      => 'scheduled',
+									'round'       => $round_number,
+									'round_label' => $round_label,
+									'match_type'  => $type,
+								);
+								++$match_id;
+							}
+						}
+					} elseif ( 'knockout' === $type ) {
+						for ( $spot = 0; $spot < floor( $competitor_count / 2 ); $spot++ ) {
+							$matches[] = array(
+								'id'          => $match_id,
+								'one_id'      => $spot * 2,
+								'two_id'      => ( $spot * 2 ) + 1,
+								'status'      => 'scheduled',
+								'round'       => $round_number,
+								'round_label' => $round_label,
+								'match_type'  => $type,
+							);
+							++$match_id;
+						}
+					}
+				}
+
+				return array(
+					'format'       => 'round_config',
+					'rounds'       => count( $round_config ),
+					'round_config' => $round_config,
+					'competitors'  => $competitors,
+					'matches'      => $matches,
 				);
 			}
 
@@ -606,19 +760,100 @@ if ( ! class_exists( 'Initialize' ) ) {
 			}
 
 			$seeding = $seeding ? 'random' : 'manual';
+			$round_config = $this->get_round_config( $id );
 
-			$is_valid_or_error = $this->is_valid_competitors( $competitors_text, $competitors );
+			$is_valid_or_error = $this->is_valid_competitors( $competitors_text, $competitors, $round_config );
 
 			if ( true === $is_valid_or_error ) {
-				$match_data = $this->get_match_data( $competitors, $seeding );
+				$match_data = $this->get_match_data( $competitors, $seeding, $round_config );
+				$team_data  = array();
+
+				if ( isset( $_REQUEST['team_names'] ) && is_array( $_REQUEST['team_names'] ) ) {
+					$team_names   = array_map( 'sanitize_text_field', wp_unslash( $_REQUEST['team_names'] ) );
+					$team_players = isset( $_REQUEST['team_players'] ) && is_array( $_REQUEST['team_players'] ) ? array_map( 'sanitize_textarea_field', wp_unslash( $_REQUEST['team_players'] ) ) : array();
+					$team_logos   = isset( $_REQUEST['team_logos'] ) && is_array( $_REQUEST['team_logos'] ) ? array_map( 'intval', wp_unslash( $_REQUEST['team_logos'] ) ) : array();
+
+					foreach ( $team_names as $team_id => $team_name ) {
+						$team_name = trim( $team_name );
+
+						if ( '' === $team_name ) {
+							continue;
+						}
+
+						$team_data[ $team_name ] = array(
+							'players' => isset( $team_players[ $team_id ] ) ? $team_players[ $team_id ] : '',
+							'logo_id' => isset( $team_logos[ $team_id ] ) ? intval( $team_logos[ $team_id ] ) : 0,
+						);
+					}
+				} else {
+					$saved_team_data = get_post_meta( $id, 'tm_team_data', true );
+
+					if ( is_array( $saved_team_data ) ) {
+						foreach ( $saved_team_data as $team ) {
+							if ( isset( $team['name'] ) ) {
+								$team_data[ $team['name'] ] = array(
+									'players' => isset( $team['players'] ) ? $team['players'] : '',
+									'logo_id' => isset( $team['logo_id'] ) ? intval( $team['logo_id'] ) : 0,
+								);
+							}
+						}
+					}
+				}
+
+				foreach ( $match_data['competitors'] as $competitor_id => $competitor ) {
+					if ( isset( $team_data[ $competitor['name'] ] ) ) {
+						if ( '' !== trim( $team_data[ $competitor['name'] ]['players'] ) ) {
+							$match_data['competitors'][ $competitor_id ]['players'] = $team_data[ $competitor['name'] ]['players'];
+						}
+
+						if ( 0 < intval( $team_data[ $competitor['name'] ]['logo_id'] ) ) {
+							$match_data['competitors'][ $competitor_id ]['logo_id'] = intval( $team_data[ $competitor['name'] ]['logo_id'] );
+						}
+					}
+				}
 
 				update_post_meta( $id, 'tm_status', 'in_progress' );
 				update_post_meta( $id, 'tm_competitors', $competitors_text );
+				update_post_meta( $id, 'tm_round_config', $round_config );
 				update_post_meta( $id, 'tm_match_data', $match_data );
+				delete_post_meta( $id, 'tm_team_data' );
 
 				$this->auto_progress_byes( $id );
 			} else {
+				if ( isset( $_REQUEST['team_names'] ) && is_array( $_REQUEST['team_names'] ) ) {
+					$team_names   = array_map( 'sanitize_text_field', wp_unslash( $_REQUEST['team_names'] ) );
+					$team_players = isset( $_REQUEST['team_players'] ) && is_array( $_REQUEST['team_players'] ) ? array_map( 'sanitize_textarea_field', wp_unslash( $_REQUEST['team_players'] ) ) : array();
+					$team_logos   = isset( $_REQUEST['team_logos'] ) && is_array( $_REQUEST['team_logos'] ) ? array_map( 'intval', wp_unslash( $_REQUEST['team_logos'] ) ) : array();
+					$teams        = array();
+
+					foreach ( $team_names as $team_id => $team_name ) {
+						$team_name = trim( $team_name );
+
+						if ( '' === $team_name ) {
+							continue;
+						}
+
+						$team = array(
+							'id'   => count( $teams ),
+							'name' => $team_name,
+						);
+
+						if ( isset( $team_players[ $team_id ] ) && '' !== trim( $team_players[ $team_id ] ) ) {
+							$team['players'] = $team_players[ $team_id ];
+						}
+
+						if ( isset( $team_logos[ $team_id ] ) && 0 < intval( $team_logos[ $team_id ] ) ) {
+							$team['logo_id'] = intval( $team_logos[ $team_id ] );
+						}
+
+						$teams[] = $team;
+					}
+
+					update_post_meta( $id, 'tm_team_data', $teams );
+				}
+
 				update_post_meta( $id, 'tm_competitors', $competitors_text );
+				update_post_meta( $id, 'tm_round_config', $round_config );
 				$user_id = get_current_user_id();
 				set_transient( "tm_start_tournament_{$id}_{$user_id}", $is_valid_or_error, 45 );
 				wp_safe_redirect( admin_url( 'admin.php?page=seed_tournament&id=' . $id . '&_wpnonce=' . wp_create_nonce( 'seed-tournament_' . $id ) ) );

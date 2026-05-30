@@ -16,6 +16,8 @@
  * Author: TurnamentManager
  * Author URI: https://github.com/dersimoezdag/tournament-manager
  * License: Free
+ * Text Domain: turnamentmanager
+ * Domain Path: /languages
  */
 
 // Exit if accessed directly.
@@ -40,6 +42,19 @@ if (! defined('TM_API')) {
 if (! defined('TM_EXTENSIONS_ENABLED')) {
 	define('TM_EXTENSIONS_ENABLED', false);
 }
+
+if (! function_exists('turnamentmanager_load_textdomain')) {
+	/**
+	 * Loads bundled translations for this plugin.
+	 *
+	 * @since 1.3.1
+	 */
+	function turnamentmanager_load_textdomain()
+	{
+		load_plugin_textdomain('turnamentmanager', false, dirname(plugin_basename(__FILE__)) . '/languages');
+	}
+}
+add_action('init', 'turnamentmanager_load_textdomain', 0);
 
 if (! function_exists('turnamentmanager_include_dependencies')) {
 	/**

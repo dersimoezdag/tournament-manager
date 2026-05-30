@@ -42,6 +42,19 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 		}
 
 		/**
+		 * Gets match type labels for display.
+		 *
+		 * @return string[]
+		 */
+		private function get_match_type_labels() {
+			return array(
+				'knockout'     => __( 'Knockout', 'turnamentmanager' ),
+				'single_match' => __( 'Single Match', 'turnamentmanager' ),
+				'round_robin'  => __( 'Round Robin', 'turnamentmanager' ),
+			);
+		}
+
+		/**
 		 * Shortcode to create the tournament brackets output.
 		 *
 		 * @since 1.0.0
@@ -60,6 +73,11 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 
 			if ( ! in_array( get_post_meta( $attributes['tournament_id'], 'tm_status', true ), array( 'in_progress', 'finished' ), true ) ) {
 				return '<p class="text-center">' . esc_html__( 'The tournament has not started.', 'turnamentmanager' ) . '</p>';
+			}
+
+			$match_data = get_post_meta( $attributes['tournament_id'], 'tm_match_data', true );
+			if ( is_array( $match_data ) && isset( $match_data['format'] ) && 'round_config' === $match_data['format'] ) {
+				return $this->match_list( $attributes );
 			}
 
 			$round_language = array(
@@ -142,6 +160,42 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			$competitors = $match_data['competitors'];
 			$matches     = $match_data['matches'];
 
+			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] ) {
+				$round_counts = array();
+				$match_type_labels = $this->get_match_type_labels();
+
+				foreach ( $matches as $match_id => &$match ) {
+					$round = isset( $match['round'] ) ? intval( $match['round'] ) : 1;
+					if ( ! isset( $round_counts[ $round ] ) ) {
+						$round_counts[ $round ] = 0;
+					}
+					++$round_counts[ $round ];
+
+					$match['round'] = isset( $match['round_label'] ) ? $match['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round );
+					$match['match'] = $round_counts[ $round ];
+					$match['match_type_label'] = isset( $match['match_type'], $match_type_labels[ $match['match_type'] ] ) ? $match_type_labels[ $match['match_type'] ] : '';
+
+					if ( isset( $match['one_id'], $match['two_id'], $competitors[ $match['one_id'] ], $competitors[ $match['two_id'] ] ) ) {
+						$match['competitors'] = sprintf( __( '%1$s vs %2$s', 'turnamentmanager' ), esc_html( $competitors[ $match['one_id'] ]['name'] ), esc_html( $competitors[ $match['two_id'] ]['name'] ) );
+					} else {
+						$match['competitors'] = __( 'Match competitors not yet decided', 'turnamentmanager' );
+					}
+				}
+				unset( $match );
+
+				uasort(
+					$matches,
+					function ( $left, $right ) {
+						if ( $left['id'] < $right['id'] ) {
+							return -1;
+						} elseif ( $left['id'] > $right['id'] ) {
+							return 1;
+						}
+
+						return 0;
+					}
+				);
+			} else {
 			array_walk(
 				$matches,
 				function ( &$match ) {
@@ -219,6 +273,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 					}
 				}
 			);
+			}
 
 			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
 			wp_enqueue_style( 'turnamentmanager-style' );
@@ -229,6 +284,16 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				'competitors' => __( 'Competitors', 'turnamentmanager' ),
 				'result'      => __( 'Result', 'turnamentmanager' ),
 			);
+
+			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] ) {
+				$table_headings = array_insert(
+					$table_headings,
+					2,
+					array(
+						'match_type_label' => __( 'Match Type', 'turnamentmanager' ),
+					)
+				);
+			}
 
 			/**
 			 * Filters the collection of match list table headings.
@@ -245,7 +310,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				return '';
 			}
 
-			$html  = sprintf( '<table id="turnamentmanager-match-list-%d" class="turnamentmanager-match-list" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
+			$html  = sprintf( '<figure class="wp-block-table"><table id="turnamentmanager-match-list-%d" class="turnamentmanager-match-list" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
 			$html .= '<tr class="turnamentmanager-match-list-table-header">';
 
 			foreach ( $table_headings as $id => $title ) {
@@ -278,7 +343,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			}
 
 			$html .= '</tbody>';
-			$html .= '</table>';
+			$html .= '</table></figure>';
 
 			return $html;
 		}
@@ -310,9 +375,21 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
 			wp_enqueue_style( 'turnamentmanager-style' );
 
-			$html  = sprintf( '<table id="turnamentmanager-teams-%d" class="turnamentmanager-teams-table" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
+			$has_logos = 0 < count(
+				array_filter(
+					$match_data['competitors'],
+					function ( $competitor ) {
+						return isset( $competitor['logo_id'] ) && 0 < intval( $competitor['logo_id'] );
+					}
+				)
+			);
+
+			$table_classes = 'turnamentmanager-teams-table' . ( $has_logos ? ' has-logo-column' : '' );
+			$html          = sprintf( '<figure class="wp-block-table"><table id="turnamentmanager-teams-%d" class="%s" data-tournament-id="%d">', $attributes['tournament_id'], esc_attr( $table_classes ), $attributes['tournament_id'] );
 			$html .= '<thead><tr>';
-			$html .= '<th class="turnamentmanager-teams-logo">' . esc_html__( 'Logo', 'turnamentmanager' ) . '</th>';
+			if ( $has_logos ) {
+				$html .= '<th class="turnamentmanager-teams-logo">' . esc_html__( 'Logo', 'turnamentmanager' ) . '</th>';
+			}
 			$html .= '<th class="turnamentmanager-teams-team">' . esc_html__( 'Team', 'turnamentmanager' ) . '</th>';
 			$html .= '<th class="turnamentmanager-teams-players">' . esc_html__( 'Players', 'turnamentmanager' ) . '</th>';
 			$html .= '</tr></thead><tbody>';
@@ -323,11 +400,13 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				$logo_id   = isset( $competitor['logo_id'] ) ? intval( $competitor['logo_id'] ) : 0;
 
 				$html .= '<tr>';
-				$html .= '<td class="turnamentmanager-teams-logo">';
-				if ( 0 < $logo_id ) {
-					$html .= wp_get_attachment_image( $logo_id, 'thumbnail', false, array( 'class' => 'turnamentmanager-team-logo' ) );
+				if ( $has_logos ) {
+					$html .= '<td class="turnamentmanager-teams-logo">';
+					if ( 0 < $logo_id ) {
+						$html .= wp_get_attachment_image( $logo_id, 'thumbnail', false, array( 'class' => 'turnamentmanager-team-logo' ) );
+					}
+					$html .= '</td>';
 				}
-				$html .= '</td>';
 				$html .= '<td class="turnamentmanager-teams-team">' . esc_html( $team_name ) . '</td>';
 				$html .= '<td class="turnamentmanager-teams-players">';
 				if ( '' !== $players ) {
@@ -344,7 +423,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				$html .= '</tr>';
 			}
 
-			$html .= '</tbody></table>';
+			$html .= '</tbody></table></figure>';
 
 			return $html;
 		}
