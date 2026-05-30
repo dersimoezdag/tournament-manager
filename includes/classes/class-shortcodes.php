@@ -51,7 +51,128 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				'knockout'     => __( 'Knockout', 'turnamentmanager' ),
 				'single_match' => __( 'Single Match', 'turnamentmanager' ),
 				'round_robin'  => __( 'Round Robin', 'turnamentmanager' ),
+				'swiss'        => __( 'Swiss Round', 'turnamentmanager' ),
+				'league_round' => __( 'League / Group Round', 'turnamentmanager' ),
 			);
+		}
+
+		/**
+		 * Gets frontend color CSS from appearance settings.
+		 *
+		 * @return string
+		 */
+		private function get_frontend_color_css() {
+			$color_options = tm_get_options();
+
+			$round_background       = sanitize_hex_color( $color_options['round_background_color'] );
+			$round_header          = sanitize_hex_color( $color_options['round_header_color'] );
+			$match_background      = sanitize_hex_color( $color_options['match_background_color'] );
+			$match_color           = sanitize_hex_color( $color_options['match_color'] );
+			$match_hover_background = sanitize_hex_color( $color_options['match_background_hover_color'] );
+			$match_hover_color     = sanitize_hex_color( $color_options['match_hover_color'] );
+			$progress_color        = sanitize_hex_color( $color_options['progress_color'] );
+
+			$inline_css  = '.turnamentmanager-round-header {background-color: ' . $round_background . '; color: ' . $round_header . ';}';
+			$inline_css .= '.turnamentmanager-competitor {background-color: ' . $match_background . '; color: ' . $match_color . ';}';
+			$inline_css .= '.turnamentmanager-competitor-highlight {background-color: ' . $match_hover_background . '; color: ' . $match_hover_color . ';}';
+			$inline_css .= '.turnamentmanager-progress {background-color: ' . $progress_color . '; }';
+			$inline_css .= '.turnamentmanager-match-cards {--tm-flow-blue: ' . $round_background . '; --tm-flow-accent: ' . $progress_color . '; --tm-flow-card: ' . $match_background . '; --tm-flow-match-color: ' . $match_color . '; --tm-flow-hover-card: ' . $match_hover_background . '; --tm-flow-hover-color: ' . $match_hover_color . ';}';
+			$inline_css .= '.turnamentmanager-match-round-title {background-color: ' . $round_background . '; color: ' . $round_header . '; border-bottom-color: ' . $progress_color . ';}';
+			$inline_css .= '.turnamentmanager-match-card:not(.is-bye), .turnamentmanager-match-team {background-color: ' . $match_background . '; color: ' . $match_color . ';}';
+			$inline_css .= '.turnamentmanager-match-card:not(.is-bye):hover, .turnamentmanager-match-card:not(.is-bye):hover .turnamentmanager-match-team {background-color: ' . $match_hover_background . '; color: ' . $match_hover_color . ';}';
+
+			return $inline_css;
+		}
+
+		/**
+		 * Enqueues frontend styles with appearance colors.
+		 */
+		private function enqueue_frontend_style() {
+			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
+			wp_enqueue_style( 'turnamentmanager-style' );
+			wp_add_inline_style( 'turnamentmanager-style', $this->get_frontend_color_css() );
+		}
+
+		/**
+		 * Renders flexible round matches as graphical cards.
+		 *
+		 * @param int     $tournament_id Tournament id.
+		 * @param array[] $matches Match data.
+		 * @param array[] $competitors Competitors.
+		 *
+		 * @return string
+		 */
+		private function render_round_config_match_cards( $tournament_id, $matches, $competitors ) {
+			$rounds = array();
+
+			foreach ( $matches as $match ) {
+				$round_number = isset( $match['round_number'] ) ? intval( $match['round_number'] ) : 1;
+
+				if ( ! isset( $rounds[ $round_number ] ) ) {
+					$rounds[ $round_number ] = array(
+						'label'   => isset( $match['round'] ) ? $match['round'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round_number ),
+						'matches' => array(),
+					);
+				}
+
+				$rounds[ $round_number ]['matches'][] = $match;
+			}
+
+			ksort( $rounds );
+
+			$html = sprintf( '<div id="turnamentmanager-match-cards-%d" class="turnamentmanager-match-cards" data-tournament-id="%d">', intval( $tournament_id ), intval( $tournament_id ) );
+
+			foreach ( $rounds as $round ) {
+				$html .= '<section class="turnamentmanager-match-round">';
+				$html .= '<h3 class="turnamentmanager-match-round-title">' . esc_html( $round['label'] ) . '</h3>';
+				$html .= '<div class="turnamentmanager-match-card-grid">';
+
+				foreach ( $round['matches'] as $match ) {
+					$is_bye = ! empty( $match['is_bye'] );
+					$html  .= '<article class="turnamentmanager-match-card' . ( $is_bye ? ' is-bye' : '' ) . '">';
+					$html  .= '<div class="turnamentmanager-match-card-meta">';
+					$html  .= '<span>' . esc_html( $is_bye ? __( 'Bye', 'turnamentmanager' ) : sprintf( '%s %s', __( 'Match', 'turnamentmanager' ), $match['match'] ) ) . '</span>';
+
+					if ( isset( $match['match_type_label'] ) && '' !== $match['match_type_label'] ) {
+						$html .= '<span>' . esc_html( $match['match_type_label'] ) . '</span>';
+					}
+
+					$html .= '</div>';
+
+					if ( $is_bye ) {
+						$html .= '<div class="turnamentmanager-match-bye-text">' . wp_kses_post( isset( $match['competitors'] ) ? $match['competitors'] : '' ) . '</div>';
+					} else {
+						$sides = array(
+							'one' => isset( $match['one_id'] ) ? $match['one_id'] : null,
+							'two' => isset( $match['two_id'] ) ? $match['two_id'] : null,
+						);
+
+						$html .= '<div class="turnamentmanager-match-card-teams">';
+
+						foreach ( $sides as $side => $competitor_id ) {
+							$score     = isset( $match[ 'result_' . $side ] ) ? $match[ 'result_' . $side ] : '';
+							$is_winner = isset( $match['winner_id'] ) && null !== $competitor_id && intval( $match['winner_id'] ) === intval( $competitor_id );
+							$name      = null !== $competitor_id && isset( $competitors[ $competitor_id ] ) ? $competitors[ $competitor_id ]['name'] : __( 'Opponent not decided', 'turnamentmanager' );
+
+							$html .= '<div class="turnamentmanager-match-team' . ( $is_winner ? ' is-winner' : '' ) . '">';
+							$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
+							$html .= '<span class="turnamentmanager-match-team-score">' . esc_html( '' !== $score ? $score : '-' ) . '</span>';
+							$html .= '</div>';
+						}
+
+						$html .= '</div>';
+					}
+
+					$html .= '</article>';
+				}
+
+				$html .= '</div>';
+				$html .= '</section>';
+			}
+
+			$html .= '</div>';
+
+			return $html;
 		}
 
 		/**
@@ -107,16 +228,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				),
 			);
 
-			$color_options = tm_get_options();
-
-			$inline_css  = '.turnamentmanager-round-header {background-color: ' . sanitize_hex_color( $color_options['round_background_color'] ) . '; color: ' . sanitize_hex_color( $color_options['round_header_color'] ) . ';}';
-			$inline_css .= '.turnamentmanager-competitor {background-color: ' . sanitize_hex_color( $color_options['match_background_color'] ) . '; color: ' . sanitize_hex_color( $color_options['match_color'] ) . ';}';
-			$inline_css .= '.turnamentmanager-competitor-highlight {background-color: ' . sanitize_hex_color( $color_options['match_background_hover_color'] ) . '; color: ' . sanitize_hex_color( $color_options['match_hover_color'] ) . ';}';
-			$inline_css .= '.turnamentmanager-progress {background-color: ' . sanitize_hex_color( $color_options['progress_color'] ) . '; }';
-
-			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
-			wp_enqueue_style( 'turnamentmanager-style' );
-			wp_add_inline_style( 'turnamentmanager-style', $inline_css );
+			$this->enqueue_frontend_style();
 
 			wp_register_script( 'turnamentmanager', plugins_url( '../../js/brackets.js', __FILE__ ), array(), TURNAMENTMANAGER_VERSION, true );
 			wp_localize_script( 'turnamentmanager', 'turnamentmanager_options', $options );
@@ -172,6 +284,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 					++$round_counts[ $round ];
 
 					$match['round'] = isset( $match['round_label'] ) ? $match['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round );
+					$match['round_number'] = $round;
 					$match['match'] = $round_counts[ $round ];
 					$match['match_type_label'] = isset( $match['match_type'], $match_type_labels[ $match['match_type'] ] ) ? $match_type_labels[ $match['match_type'] ] : '';
 
@@ -183,9 +296,38 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				}
 				unset( $match );
 
+				if ( isset( $match_data['byes'] ) && is_array( $match_data['byes'] ) ) {
+					foreach ( $match_data['byes'] as $bye_index => $bye ) {
+						$round         = isset( $bye['round'] ) ? intval( $bye['round'] ) : 1;
+						$competitor_id = isset( $bye['competitor_id'] ) ? intval( $bye['competitor_id'] ) : null;
+
+						if ( null === $competitor_id || ! isset( $competitors[ $competitor_id ] ) ) {
+							continue;
+						}
+
+						$matches[] = array(
+							'id'               => 1000000 + intval( $bye_index ),
+							'is_bye'           => true,
+							'round'            => isset( $bye['round_label'] ) ? $bye['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round ),
+							'round_number'     => $round,
+							'match'            => __( 'Bye', 'turnamentmanager' ),
+							'match_type_label' => isset( $bye['match_type'], $match_type_labels[ $bye['match_type'] ] ) ? $match_type_labels[ $bye['match_type'] ] : '',
+							'competitors'      => sprintf( __( '%s has a bye', 'turnamentmanager' ), esc_html( $competitors[ $competitor_id ]['name'] ) ),
+							'result'           => '',
+						);
+					}
+				}
+
 				uasort(
 					$matches,
 					function ( $left, $right ) {
+						$left_round  = isset( $left['round_number'] ) ? intval( $left['round_number'] ) : 0;
+						$right_round = isset( $right['round_number'] ) ? intval( $right['round_number'] ) : 0;
+
+						if ( $left_round !== $right_round ) {
+							return $left_round < $right_round ? -1 : 1;
+						}
+
 						if ( $left['id'] < $right['id'] ) {
 							return -1;
 						} elseif ( $left['id'] > $right['id'] ) {
@@ -275,8 +417,11 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			);
 			}
 
-			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
-			wp_enqueue_style( 'turnamentmanager-style' );
+			$this->enqueue_frontend_style();
+
+			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] ) {
+				return $this->render_round_config_match_cards( $attributes['tournament_id'], $matches, $competitors );
+			}
 
 			$table_headings = array(
 				'round'       => __( 'Round', 'turnamentmanager' ),
@@ -372,8 +517,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				return '';
 			}
 
-			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
-			wp_enqueue_style( 'turnamentmanager-style' );
+			$this->enqueue_frontend_style();
 
 			$has_logos = 0 < count(
 				array_filter(

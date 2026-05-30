@@ -413,6 +413,23 @@ if ( ! class_exists( 'Admin' ) ) {
 				'knockout'     => __( 'Knockout', 'turnamentmanager' ),
 				'single_match' => __( 'Single Match', 'turnamentmanager' ),
 				'round_robin'  => __( 'Round Robin', 'turnamentmanager' ),
+				'swiss'        => __( 'Swiss Round', 'turnamentmanager' ),
+				'league_round' => __( 'League / Group Round', 'turnamentmanager' ),
+			);
+		}
+
+		/**
+		 * Gets descriptions for round match types.
+		 *
+		 * @return string[]
+		 */
+		private function get_round_match_type_descriptions() {
+			return array(
+				'knockout'     => __( 'Requires at least 4 teams. Winners advance to the next bracket round.', 'turnamentmanager' ),
+				'single_match' => __( 'Requires at least 2 teams. Creates one match between two teams.', 'turnamentmanager' ),
+				'round_robin'  => __( 'Requires at least 2 teams. Every team plays every other team once.', 'turnamentmanager' ),
+				'swiss'        => __( 'Requires at least 2 teams. Creates one planned pairing round; with an odd number of teams one team has a bye.', 'turnamentmanager' ),
+				'league_round' => __( 'Requires at least 2 teams. Creates one rotating league or group matchday; each team plays at most once.', 'turnamentmanager' ),
 			);
 		}
 
@@ -423,6 +440,7 @@ if ( ! class_exists( 'Admin' ) ) {
 		 */
 		private function render_round_config_editor( $round_config ) {
 			$match_types = $this->get_round_match_types();
+			$descriptions = $this->get_round_match_type_descriptions();
 			?>
 			<div class="tm-round-config" data-next-index="<?php echo esc_attr( count( $round_config ) ); ?>">
 				<h2><?php esc_html_e( 'Rounds & Match Types', 'turnamentmanager' ); ?></h2>
@@ -432,6 +450,14 @@ if ( ! class_exists( 'Admin' ) ) {
 					<?php endforeach; ?>
 				</div>
 				<button type="button" class="button tm-add-round"><?php esc_html_e( 'Add Round', 'turnamentmanager' ); ?></button>
+				<div class="tm-round-type-info">
+					<strong><?php esc_html_e( 'Info about round types:', 'turnamentmanager' ); ?></strong>
+					<ul>
+						<?php foreach ( $descriptions as $match_type => $description ) : ?>
+							<li><strong><?php echo esc_html( $match_types[ $match_type ] ); ?>:</strong> <?php echo esc_html( $description ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				</div>
 				<script type="text/html" class="tm-round-template">
 					<?php
 					$this->render_round_config_row(
@@ -682,6 +708,17 @@ if ( ! class_exists( 'Admin' ) ) {
 					$matches          = $match_data['matches'];
 					$positions        = $this->get_match_positions( $match_data );
 					$competitor_count = count( $competitors );
+					$byes_by_round    = array();
+
+					if ( isset( $match_data['byes'] ) && is_array( $match_data['byes'] ) ) {
+						foreach ( $match_data['byes'] as $bye ) {
+							$bye_round = isset( $bye['round'] ) ? intval( $bye['round'] ) : 1;
+							if ( ! isset( $byes_by_round[ $bye_round ] ) ) {
+								$byes_by_round[ $bye_round ] = array();
+							}
+							$byes_by_round[ $bye_round ][] = $bye;
+						}
+					}
 					?>
 					<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" class="tm-results-form">
 						<input type="hidden" name="action" value="tm-save-results">
@@ -757,6 +794,19 @@ if ( ! class_exists( 'Admin' ) ) {
 											</div>
 										</div>
 									<?php endforeach; ?>
+									<?php if ( isset( $byes_by_round[ $round ] ) ) : ?>
+										<?php foreach ( $byes_by_round[ $round ] as $bye ) : ?>
+											<?php
+											$bye_competitor_id = isset( $bye['competitor_id'] ) ? intval( $bye['competitor_id'] ) : null;
+											if ( null === $bye_competitor_id || ! isset( $competitors[ $bye_competitor_id ] ) ) {
+												continue;
+											}
+											?>
+											<div class="tm-result-bye">
+												<?php echo esc_html( sprintf( __( '%s has a bye', 'turnamentmanager' ), $competitors[ $bye_competitor_id ]['name'] ) ); ?>
+											</div>
+										<?php endforeach; ?>
+									<?php endif; ?>
 								</section>
 							<?php endfor; ?>
 						</div>

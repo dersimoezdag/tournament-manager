@@ -547,9 +547,41 @@ msgstr "Einzelspiel"
 msgid "Round Robin"
 msgstr "Jeder gegen jeden"
 
+#: includes/classes/class-admin.php:416
+msgid "Swiss Round"
+msgstr "Schweizer Runde"
+
+#: includes/classes/class-admin.php:417
+msgid "League / Group Round"
+msgstr "Liga-/Gruppenrunde"
+
+#: includes/classes/class-admin.php:422
+msgid "Requires at least 4 teams. Winners advance to the next bracket round."
+msgstr "Mindestens 4 Teams. Sieger kommen in die nächste K.-o.-Runde."
+
+#: includes/classes/class-admin.php:426
+msgid "Requires at least 2 teams. Creates one match between two teams."
+msgstr "Mindestens 2 Teams. Erstellt ein einzelnes Spiel zwischen zwei Teams."
+
+#: includes/classes/class-admin.php:430
+msgid "Requires at least 2 teams. Every team plays every other team once."
+msgstr "Mindestens 2 Teams. Jedes Team spielt einmal gegen jedes andere Team."
+
+#: includes/classes/class-admin.php:431
+msgid "Requires at least 2 teams. Creates one planned pairing round; with an odd number of teams one team has a bye."
+msgstr "Mindestens 2 Teams. Erstellt eine geplante Paarungsrunde; bei ungerader Teamzahl hat ein Team spielfrei."
+
+#: includes/classes/class-admin.php:432
+msgid "Requires at least 2 teams. Creates one rotating league or group matchday; each team plays at most once."
+msgstr "Mindestens 2 Teams. Erstellt einen rotierenden Liga- oder Gruppenspieltag; jedes Team spielt höchstens einmal."
+
 #: includes/classes/class-admin.php:428
 msgid "Rounds & Match Types"
 msgstr "Runden & Matcharten"
+
+#: includes/classes/class-admin.php:454
+msgid "Info about round types:"
+msgstr "Info zu Rundenarten:"
 
 #: includes/classes/class-admin.php:434
 msgid "Add Round"
@@ -567,6 +599,14 @@ msgstr "Matchart"
 msgid "Remove Round"
 msgstr "Runde entfernen"
 
+#: includes/classes/class-admin.php:762 includes/classes/class-shortcodes.php:196
+msgid "%s has a bye"
+msgstr "%s hat spielfrei"
+
+#: includes/classes/class-shortcodes.php:193
+msgid "Bye"
+msgstr "Spielfrei"
+
 #: includes/classes/class-admin.php:1044
 msgid "Start this tournament before editing teams."
 msgstr "Starten Sie dieses Turnier, bevor Sie Teams bearbeiten."
@@ -576,8 +616,8 @@ msgid "The total number of competitors must be less than or equal to 256."
 msgstr "Die Gesamtzahl der Teams darf höchstens 256 betragen."
 
 #: includes/classes/class-initialize.php:507
-msgid "Single match and round robin rounds require at least 2 teams."
-msgstr "Einzelspiele und Jeder-gegen-jeden-Runden benötigen mindestens 2 Teams."
+msgid "Single match, round robin, Swiss, and league/group rounds require at least 2 teams."
+msgstr "Einzelspiel-, Jeder-gegen-jeden-, Schweizer- und Liga-/Gruppenrunden benötigen mindestens 2 Teams."
 
 #: includes/classes/class-initialize.php:511
 msgid "Knockout rounds require at least 4 teams."

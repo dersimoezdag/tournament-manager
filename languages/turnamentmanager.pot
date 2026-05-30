@@ -548,8 +548,40 @@ msgstr ""
 msgid "Round Robin"
 msgstr ""
 
+#: includes/classes/class-admin.php:416
+msgid "Swiss Round"
+msgstr ""
+
+#: includes/classes/class-admin.php:417
+msgid "League / Group Round"
+msgstr ""
+
+#: includes/classes/class-admin.php:422
+msgid "Requires at least 4 teams. Winners advance to the next bracket round."
+msgstr ""
+
+#: includes/classes/class-admin.php:426
+msgid "Requires at least 2 teams. Creates one match between two teams."
+msgstr ""
+
+#: includes/classes/class-admin.php:430
+msgid "Requires at least 2 teams. Every team plays every other team once."
+msgstr ""
+
+#: includes/classes/class-admin.php:431
+msgid "Requires at least 2 teams. Creates one planned pairing round; with an odd number of teams one team has a bye."
+msgstr ""
+
+#: includes/classes/class-admin.php:432
+msgid "Requires at least 2 teams. Creates one rotating league or group matchday; each team plays at most once."
+msgstr ""
+
 #: includes/classes/class-admin.php:428
 msgid "Rounds & Match Types"
+msgstr ""
+
+#: includes/classes/class-admin.php:454
+msgid "Info about round types:"
 msgstr ""
 
 #: includes/classes/class-admin.php:434
@@ -568,6 +600,14 @@ msgstr ""
 msgid "Remove Round"
 msgstr ""
 
+#: includes/classes/class-admin.php:762 includes/classes/class-shortcodes.php:196
+msgid "%s has a bye"
+msgstr ""
+
+#: includes/classes/class-shortcodes.php:193
+msgid "Bye"
+msgstr ""
+
 #: includes/classes/class-admin.php:1044
 msgid "Start this tournament before editing teams."
 msgstr ""
@@ -577,7 +617,7 @@ msgid "The total number of competitors must be less than or equal to 256."
 msgstr ""
 
 #: includes/classes/class-initialize.php:507
-msgid "Single match and round robin rounds require at least 2 teams."
+msgid "Single match, round robin, Swiss, and league/group rounds require at least 2 teams."
 msgstr ""
 
 #: includes/classes/class-initialize.php:511
