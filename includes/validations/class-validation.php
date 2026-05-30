@@ -2,13 +2,13 @@
 /**
  * Defines the abstract implementation of a validation.
  *
- * @link       https://www.tournamatch.com
+ * @link       https://github.com/dersimoezdag/tournament-manager
  * @since      1.2.0
  *
  * @package    TurnamentManager
  */
 
-namespace SimpleTournamentBrackets\Validations;
+namespace TurnamentManager\Validations;
 
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * @since      1.2.0
  *
  * @package    TurnamentManager
- * @author     Tournamatch <support@tournamatch.com>
+ * @author     TurnamentManager
  */
 interface Validation {
 

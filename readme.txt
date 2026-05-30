@@ -30,7 +30,7 @@ You can display a list of tournament matches on any page using the `[turnamentma
 
 You can display the tournament teams with optional logos and player lists using the `[turnamentmanager-teams tournament_id="$id"]` shortcode.
 
-Need support or have a feature request? Please reach out to us here on the WordPress.org forums or visit our website at [www.simpletournamentbrackets.com](https://www.simpletournamentbrackets.com).
+Need support or have a feature request? Please reach out to us here on the WordPress.org forums or visit our website at [github.com/dersimoezdag/tournament-manager](https://github.com/dersimoezdag/tournament-manager).
 
 == Frequently Asked Questions ==
 
@@ -80,7 +80,7 @@ After creating a tournament, you must click the **Start** action on the **All To
 * Fixed: The new capability now works correctly for upgrades.
 
 = 1.3.0 =
-* New: Added a `manage_stb` capability, assigned to the administrator role by default.
+* New: Added a `manage_tm` capability, assigned to the administrator role by default.
 
 = 1.2.0 =
 * New: Added support for any tournament size with built-in first-round byes.

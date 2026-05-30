@@ -1,7 +1,7 @@
 {
   "apiVersion": 3,
   "title": "TurnamentManager Bracket",
-  "name": "simple-tournament-brackets/bracket",
+  "name": "turnamentmanager/bracket",
   "category": "widget",
   "icon": "games",
   "editorScript": "file:./build/index.js"

@@ -15,4 +15,4 @@ if (! defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 // Delete plugin options from the database.
-delete_option('simple_tournament_brackets_options');
+delete_option('turnamentmanager_options');

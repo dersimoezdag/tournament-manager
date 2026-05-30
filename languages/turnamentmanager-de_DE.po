@@ -7,487 +7,486 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-03-08 15:39+0000\n"
-"X-Poedit-Basepath: ..\n"
-"X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
-"X-Poedit-SearchPath-0: .\n"
-"X-Poedit-SearchPathExcluded-0: *.js\n"
-"X-Poedit-SourceCharset: UTF-8\n"
+"PO-Revision-Date: 2026-05-30 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: de_DE\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. translators: A plugin name surrounded by <strong></strong> tags.
 #: turnamentmanager.php:324
 msgid "%1$s%2$s%3$s has been deactivated because the minimum version was not met for one or more plugins."
-msgstr ""
+msgstr "%1$s%2$s%3$s wurde deaktiviert, da die Mindestversion für ein oder mehrere Plugins nicht erfüllt ist."
 
 #: turnamentmanager.php:326
 msgid "Please install or update all necessary dependencies and try again."
-msgstr ""
+msgstr "Bitte installieren oder aktualisieren Sie alle notwendigen Abhängigkeiten und versuchen Sie es erneut."
 
 #. translators: Name of plugin that is required, and then the required version of that plugin.
 #: turnamentmanager.php:331
 msgid "Requires \"%1$s\" version >= %2$s"
-msgstr ""
+msgstr "Erfordert \"%1$s\" Version >= %2$s"
 
 #: includes/classes/class-admin.php:180
 msgid "Tournament Settings"
-msgstr ""
+msgstr "Turnier-Einstellungen"
 
 #: includes/classes/class-admin.php:181, includes/classes/class-initialize.php:68
 msgid "Tournaments"
-msgstr ""
+msgstr "Turniere"
 
 #: includes/classes/class-admin.php:189, includes/classes/class-admin.php:190
 msgid "Start Tournament"
-msgstr ""
+msgstr "Turnier starten"
 
 #: includes/classes/class-admin.php:198, includes/classes/class-admin.php:199, includes/classes/class-admin.php:521
 msgid "Settings"
-msgstr ""
+msgstr "Einstellungen"
 
 #: includes/classes/class-admin.php:208, includes/classes/class-admin.php:209
 msgid "Extensions"
-msgstr ""
+msgstr "Erweiterungen"
 
 #: includes/classes/class-admin.php:226
 msgid "Enter one unique competitor name per line."
-msgstr ""
+msgstr "Geben Sie pro Zeile einen eindeutigen Teilnehmernamen ein."
 
 #: includes/classes/class-admin.php:227
 msgid "Unless randomized below, competitors are seeded in the order entered above."
-msgstr ""
+msgstr "Sofern nicht unten zufällig gesetzt, werden die Teilnehmer in der oben eingegebenen Reihenfolge gesetzt."
 
 #: includes/classes/class-admin.php:228
 msgid "Any necessary byes will be rewarded in the first round and given to the highest ranked seed first."
-msgstr ""
+msgstr "Erforderliche Freilose werden in der ersten Runde vergeben, zuerst an die höchst gesetzten Teilnehmer."
 
 #: includes/classes/class-admin.php:255
 msgid "Seed Tournament"
-msgstr ""
+msgstr "Turnier setzen"
 
 #: includes/classes/class-admin.php:271
 msgid "Enter Competitors"
-msgstr ""
+msgstr "Teilnehmer eingeben"
 
 #: includes/classes/class-admin.php:278, includes/classes/class-admin.php:715
 msgid "Enter one competitor per line."
-msgstr ""
+msgstr "Geben Sie pro Zeile einen Teilnehmer ein."
 
 #: includes/classes/class-admin.php:287
 msgid "Randomize Seeding"
-msgstr ""
+msgstr "Setzliste mischen"
 
 #: includes/classes/class-admin.php:295
 msgid "Randomize competitor seeding on Start."
-msgstr ""
+msgstr "Setzliste beim Start zufällig mischen."
 
 #: includes/classes/class-admin.php:296
 msgid "Do not randomize competitor seeding."
-msgstr ""
+msgstr "Setzliste nicht zufällig mischen."
 
 #: includes/classes/class-admin.php:309, includes/classes/class-admin.php:877
 msgid "Start"
-msgstr ""
+msgstr "Start"
 
 #: includes/classes/class-admin.php:325, includes/classes/class-admin.php:489
 msgid "License"
-msgstr ""
+msgstr "Lizenz"
 
 #: includes/classes/class-admin.php:326
 msgid "A license provides access to extension automatic updates and premium support."
-msgstr ""
+msgstr "Eine Lizenz bietet Zugriff auf automatische Aktualisierungen der Erweiterungen und Premium-Support."
 
 #: includes/classes/class-admin.php:383, includes/classes/class-admin.php:352
 msgid "License Key"
-msgstr ""
+msgstr "Lizenzschlüssel"
 
 #: includes/classes/class-admin.php:411
 msgid "Activate"
-msgstr ""
+msgstr "Aktivieren"
 
 #: includes/classes/class-admin.php:354, includes/classes/class-admin.php:836
 msgid "Status"
-msgstr ""
+msgstr "Status"
 
 #: includes/classes/class-admin.php:357
 msgid "Expires"
-msgstr ""
+msgstr "Läuft ab"
 
 #: includes/classes/class-admin.php:433
 msgid "Modify the colors used for tournament brackets."
-msgstr ""
+msgstr "Farben für das Turnierbaumdiagramm anpassen."
 
 #: includes/classes/class-admin.php:459
 msgid "Save"
-msgstr ""
+msgstr "Speichern"
 
 #: includes/classes/class-admin.php:462
 msgid "Cancel"
-msgstr ""
+msgstr "Abbrechen"
 
 #: includes/classes/class-admin.php:479
 msgid "Appearance"
-msgstr ""
+msgstr "Darstellung"
 
 #. translators: First parameter is always TurnamentManager
 #: includes/classes/class-admin.php:574
 msgid "%s Extensions"
-msgstr ""
+msgstr "%s Erweiterungen"
 
 #: includes/classes/class-admin.php:578
 msgid "Please purchase a TurnamentManager license to get access to extension automatic updates and premium support."
-msgstr ""
+msgstr "Bitte erwerben Sie eine TurnamentManager-Lizenz, um Zugriff auf automatische Aktualisierungen der Erweiterungen und Premium-Support zu erhalten."
 
 #: includes/classes/class-admin.php:632
 msgid "Get This Extension"
-msgstr ""
+msgstr "Diese Erweiterung holen"
 
 #: includes/classes/class-admin.php:584
 msgid "There was an issue retrieving TurnamentManager extensions."
-msgstr ""
+msgstr "Beim Abrufen der TurnamentManager-Erweiterungen ist ein Problem aufgetreten."
 
 #: includes/classes/class-admin.php:586
 msgid "Please visit the TurnamentManager %1$sextensions%2$s page directly to see a list of extensions."
-msgstr ""
+msgstr "Bitte besuchen Sie die TurnamentManager-Seite %1$sextensions%2$s direkt, um eine Liste der Erweiterungen zu sehen."
 
 #: includes/classes/class-admin.php:651
 msgid "Round Header Color"
-msgstr ""
+msgstr "Farbe der Rundenüberschrift"
 
 #: includes/classes/class-admin.php:652
 msgid "The round header font color."
-msgstr ""
+msgstr "Schriftfarbe der Rundenüberschrift."
 
 #: includes/classes/class-admin.php:656
 msgid "Round Background Color"
-msgstr ""
+msgstr "Hintergrundfarbe der Runde"
 
 #: includes/classes/class-admin.php:657
 msgid "The round header background color."
-msgstr ""
+msgstr "Hintergrundfarbe der Rundenüberschrift."
 
 #: includes/classes/class-admin.php:661
 msgid "Match Color"
-msgstr ""
+msgstr "Farbe des Spiels"
 
 #: includes/classes/class-admin.php:662
 msgid "The match font color."
-msgstr ""
+msgstr "Schriftfarbe des Spiels."
 
 #: includes/classes/class-admin.php:666
 msgid "Match Background Color"
-msgstr ""
+msgstr "Hintergrundfarbe des Spiels"
 
 #: includes/classes/class-admin.php:667
 msgid "The match background color."
-msgstr ""
+msgstr "Hintergrundfarbe des Spiels."
 
 #: includes/classes/class-admin.php:671
 msgid "Match Hover Color"
-msgstr ""
+msgstr "Hover-Farbe des Spiels"
 
 #: includes/classes/class-admin.php:672
 msgid "The match font color when the cursor hovers over the match."
-msgstr ""
+msgstr "Schriftfarbe des Spiels bei Mauszeiger über dem Spiel."
 
 #: includes/classes/class-admin.php:676
 msgid "Match Background Hover Color"
-msgstr ""
+msgstr "Hover-Hintergrundfarbe des Spiels"
 
 #: includes/classes/class-admin.php:677
 msgid "The match background color when the cursor hovers over the match."
-msgstr ""
+msgstr "Hintergrundfarbe des Spiels bei Mauszeiger über dem Spiel."
 
 #: includes/classes/class-admin.php:681
 msgid "Progress Bar Color"
-msgstr ""
+msgstr "Farbe der Fortschrittsleiste"
 
 #: includes/classes/class-admin.php:682
 msgid "The progress bar color."
-msgstr ""
+msgstr "Farbe der Fortschrittsleiste."
 
 #: includes/classes/class-admin.php:706, includes/classes/class-shortcodes.php:228
 msgid "Competitors"
-msgstr ""
+msgstr "Teilnehmer"
 
 #: includes/classes/class-admin.php:732
 msgid "Tournament Competitors"
-msgstr ""
+msgstr "Turnierteilnehmer"
 
 #: includes/classes/class-admin.php:753
 msgid "Open"
-msgstr ""
+msgstr "Offen"
 
 #: includes/classes/class-admin.php:754
 msgid "In Progress"
-msgstr ""
+msgstr "In Bearbeitung"
 
 #: includes/classes/class-admin.php:755
 msgid "Finished"
-msgstr ""
+msgstr "Abgeschlossen"
 
 #: includes/classes/class-admin.php:811, includes/classes/class-admin.php:812
 msgid "Click to copy shortcode."
-msgstr ""
+msgstr "Klicken, um den Shortcode zu kopieren."
 
 #: includes/classes/class-admin.php:811, includes/classes/class-admin.php:812
 msgid "Copied!"
-msgstr ""
+msgstr "Kopiert!"
 
 #: includes/classes/class-admin.php:837
 msgid "Shortcodes"
-msgstr ""
+msgstr "Shortcodes"
 
 #: includes/classes/class-admin.php:878
 msgid "Reset"
-msgstr ""
+msgstr "Zurücksetzen"
 
 #: includes/classes/class-admin.php:879
 msgid "Finish"
-msgstr ""
+msgstr "Beenden"
 
 #: includes/classes/class-initialize.php:69
 msgid "Tournament"
-msgstr ""
+msgstr "Turnier"
 
 #: includes/classes/class-initialize.php:70
 msgid "Add New"
-msgstr ""
+msgstr "Neu hinzufügen"
 
 #: includes/classes/class-initialize.php:71
 msgid "Add New Tournament"
-msgstr ""
+msgstr "Neues Turnier hinzufügen"
 
 #: includes/classes/class-initialize.php:72
 msgid "Edit Tournament"
-msgstr ""
+msgstr "Turnier bearbeiten"
 
 #: includes/classes/class-initialize.php:73
 msgid "New Tournament"
-msgstr ""
+msgstr "Neues Turnier"
 
 #: includes/classes/class-initialize.php:74
 msgid "View Tournament"
-msgstr ""
+msgstr "Turnier ansehen"
 
 #: includes/classes/class-initialize.php:75
 msgid "View Tournaments"
-msgstr ""
+msgstr "Turniere ansehen"
 
 #: includes/classes/class-initialize.php:76
 msgid "Search Tournaments"
-msgstr ""
+msgstr "Turniere durchsuchen"
 
 #: includes/classes/class-initialize.php:77
 msgid "No Tournaments found."
-msgstr ""
+msgstr "Keine Turniere gefunden."
 
 #: includes/classes/class-initialize.php:78
 msgid "No tournaments found in Trash."
-msgstr ""
+msgstr "Keine Turniere im Papierkorb gefunden."
 
 #: includes/classes/class-initialize.php:79
 msgid "All Tournaments"
-msgstr ""
+msgstr "Alle Turniere"
 
 #: includes/classes/class-initialize.php:80
 msgid "Tournament Archives"
-msgstr ""
+msgstr "Turnier-Archive"
 
 #: includes/classes/class-initialize.php:81
 msgid "Tournament Attributes"
-msgstr ""
+msgstr "Turnier-Attribute"
 
 #: includes/classes/class-initialize.php:82
 msgid "Filter tournaments list"
-msgstr ""
+msgstr "Turnierliste filtern"
 
 #: includes/classes/class-initialize.php:83
 msgid "Tournaments list navigation"
-msgstr ""
+msgstr "Navigation der Turnierliste"
 
 #: includes/classes/class-initialize.php:84
 msgid "Tournaments list"
-msgstr ""
+msgstr "Turnierliste"
 
 #: includes/classes/class-initialize.php:85
 msgid "Tournament published."
-msgstr ""
+msgstr "Turnier veröffentlicht."
 
 #: includes/classes/class-initialize.php:86
 msgid "Tournament published privately."
-msgstr ""
+msgstr "Turnier privat veröffentlicht."
 
 #: includes/classes/class-initialize.php:87
 msgid "Tournament reverted to draft."
-msgstr ""
+msgstr "Turnier auf Entwurf zurückgesetzt."
 
 #: includes/classes/class-initialize.php:88
 msgid "Tournament scheduled."
-msgstr ""
+msgstr "Turnier geplant."
 
 #: includes/classes/class-initialize.php:89
 msgid "Tournament updated."
-msgstr ""
+msgstr "Turnier aktualisiert."
 
 #: includes/classes/class-initialize.php:197, includes/classes/class-initialize.php:228
 msgid "Id for the match."
-msgstr ""
+msgstr "ID für das Spiel."
 
 #: includes/classes/class-initialize.php:202, includes/classes/class-initialize.php:233
 msgid "Tournament Id for the match."
-msgstr ""
+msgstr "Turnier-ID für das Spiel."
 
 #: includes/classes/class-initialize.php:207
 msgid "Winner id for the match."
-msgstr ""
+msgstr "Sieger-ID für das Spiel."
 
 #: includes/classes/class-initialize.php:268, includes/classes/class-initialize.php:329
 msgid "Tournament does not exist."
-msgstr ""
+msgstr "Turnier existiert nicht."
 
 #: includes/classes/class-initialize.php:315, includes/classes/class-initialize.php:412
 msgid "Invalid tournament status."
-msgstr ""
+msgstr "Ungültiger Turnierstatus."
 
 #: includes/classes/class-initialize.php:292, includes/classes/class-initialize.php:371
 msgid "The post type has malformed match data for tournament."
-msgstr ""
+msgstr "Der Beitragstyp hat fehlerhafte Spieldaten für das Turnier."
 
 #: includes/classes/class-initialize.php:297
 msgid "You may not clear a first round match."
-msgstr ""
+msgstr "Ein Spiel der ersten Runde kann nicht geleert werden."
 
 #: includes/classes/class-initialize.php:278, includes/classes/class-initialize.php:340
 msgid "The tournament has finished."
-msgstr ""
+msgstr "Das Turnier ist abgeschlossen."
 
 #: includes/classes/class-initialize.php:276, includes/classes/class-initialize.php:338, includes/classes/class-shortcodes.php:61, includes/classes/class-shortcodes.php:137
 msgid "The tournament has not started."
-msgstr ""
+msgstr "Das Turnier hat noch nicht begonnen."
 
 #: includes/classes/class-initialize.php:358
 msgid "Invalid winner id for the tournament match."
-msgstr ""
+msgstr "Ungültige Sieger-ID für das Turnierspiel."
 
 #: includes/classes/class-initialize.php:356
 msgid "The post type has malformed competitor data for the tournament."
-msgstr ""
+msgstr "Der Beitragstyp hat fehlerhafte Teilnehmerdaten für das Turnier."
 
 #: includes/classes/class-initialize.php:382
 msgid "Invalid winner id for the match."
-msgstr ""
+msgstr "Ungültige Sieger-ID für das Spiel."
 
 #: includes/classes/class-initialize.php:482
 msgid "Enter one competitor per line without any blank lines."
-msgstr ""
+msgstr "Geben Sie pro Zeile einen Teilnehmer ein, ohne Leerzeilen."
 
 #: includes/classes/class-initialize.php:498
-msgid "Given validation rule is not instance of SimpleTournamentBrackets\Validation."
-msgstr ""
+msgid "Given validation rule is not instance of TurnamentManager\Validation."
+msgstr "Die angegebene Validierungsregel ist keine Instanz von TurnamentManager\Validation."
 
 #: includes/classes/class-initialize.php:587
 msgid "You do not have permission to start tournaments."
-msgstr ""
+msgstr "Sie haben keine Berechtigung, Turniere zu starten."
 
 #: includes/classes/class-initialize.php:687
 msgid "You do not have permission to reset tournaments."
-msgstr ""
+msgstr "Sie haben keine Berechtigung, Turniere zurückzusetzen."
 
 #: includes/classes/class-initialize.php:710
 msgid "You do not have permission to finish tournaments."
-msgstr ""
+msgstr "Sie haben keine Berechtigung, Turniere zu beenden."
 
 #: includes/classes/class-shortcodes.php:65
 msgid "Round 1"
-msgstr ""
+msgstr "Runde 1"
 
 #: includes/classes/class-shortcodes.php:66
 msgid "Round 2"
-msgstr ""
+msgstr "Runde 2"
 
 #: includes/classes/class-shortcodes.php:67
 msgid "Round 3"
-msgstr ""
+msgstr "Runde 3"
 
 #: includes/classes/class-shortcodes.php:68
 msgid "Round 4"
-msgstr ""
+msgstr "Runde 4"
 
 #: includes/classes/class-shortcodes.php:69
 msgid "Round 5"
-msgstr ""
+msgstr "Runde 5"
 
 #: includes/classes/class-shortcodes.php:70
 msgid "Quarter-Finals"
-msgstr ""
+msgstr "Viertelfinale"
 
 #: includes/classes/class-shortcodes.php:71
 msgid "Semi-Finals"
-msgstr ""
+msgstr "Halbfinale"
 
 #: includes/classes/class-shortcodes.php:72
 msgid "Finals"
-msgstr ""
+msgstr "Finale"
 
 #: includes/classes/class-shortcodes.php:73, includes/classes/class-shortcodes.php:87
 msgid "Winner"
-msgstr ""
+msgstr "Sieger"
 
 #: includes/classes/class-shortcodes.php:83
 msgid "An error occurred."
-msgstr ""
+msgstr "Ein Fehler ist aufgetreten."
 
 #: includes/classes/class-shortcodes.php:85
 msgid "Clear"
-msgstr ""
+msgstr "Leeren"
 
 #: includes/classes/class-shortcodes.php:86
 msgid "Advance {NAME}"
-msgstr ""
+msgstr "{NAME} weiter"
 
 #: includes/classes/class-shortcodes.php:109
 msgid "Loading brackets..."
-msgstr ""
+msgstr "Turnierbaum wird geladen..."
 
 #: includes/classes/class-shortcodes.php:194, includes/classes/class-shortcodes.php:191
 msgid "Match competitors not yet decided"
-msgstr ""
+msgstr "Teilnehmer des Spiels noch nicht entschieden"
 
 #: includes/classes/class-shortcodes.php:189, includes/classes/class-shortcodes.php:186
 msgid "%1$s opponent not yet decided"
-msgstr ""
+msgstr "Gegner von %1$s noch nicht entschieden"
 
 #: includes/classes/class-shortcodes.php:183
 msgid "%1$s vs %2$s"
-msgstr ""
+msgstr "%1$s gegen %2$s"
 
 #: includes/classes/class-shortcodes.php:179
 msgid "%1$s advanced"
-msgstr ""
+msgstr "%1$s ist weiter"
 
 #: includes/classes/class-shortcodes.php:176
 msgid "%1$s lost to %2$s"
-msgstr ""
+msgstr "%1$s hat gegen %2$s verloren"
 
 #: includes/classes/class-shortcodes.php:173
 msgid "%1$s defeated %2$s"
-msgstr ""
+msgstr "%1$s hat %2$s besiegt"
 
 #: includes/classes/class-shortcodes.php:226
 msgid "Round"
-msgstr ""
+msgstr "Runde"
 
 #: includes/classes/class-shortcodes.php:227
 msgid "Match"
-msgstr ""
+msgstr "Spiel"
 
 #: includes/validations/class-competitor-count.php:67
 msgid "The total number of competitors must be greater than or equal to 4 and less than or equal to 256."
-msgstr ""
+msgstr "Die Gesamtzahl der Teilnehmer muss mindestens 4 und höchstens 256 betragen."
 
 #. translators: A comma separated list of names.
 #: includes/validations/class-unique-competitors.php:88
 msgid "Competitors must be unique. The following competitor appears more than once: %s"
 msgid_plural "Competitors must be unique. The following competitors appear more than once: %s"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Teilnehmer müssen eindeutig sein. Folgender Teilnehmer kommt mehr als einmal vor: %s"
+msgstr[1] "Teilnehmer müssen eindeutig sein. Folgende Teilnehmer kommen mehr als einmal vor: %s"

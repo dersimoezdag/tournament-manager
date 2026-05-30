@@ -24,7 +24,7 @@
 
 	function setupShortcodeCopy() {
 		Array.prototype.forEach.call(
-			document.getElementsByClassName( 'stb-shortcode' ),
+			document.getElementsByClassName( 'tm-shortcode' ),
 			function ( shortcode ) {
 				shortcode.addEventListener( 'click', function () {
 					copyText( shortcode.innerText );
@@ -96,12 +96,12 @@
 		}
 
 		Array.prototype.forEach.call(
-			document.querySelectorAll( '.stb-team-logo-control' ),
+			document.querySelectorAll( '.tm-team-logo-control' ),
 			function ( control ) {
-				var input = control.querySelector( '.stb-team-logo-id' );
-				var preview = control.querySelector( '.stb-team-logo-preview' );
-				var select = control.querySelector( '.stb-select-team-logo' );
-				var remove = control.querySelector( '.stb-remove-team-logo' );
+				var input = control.querySelector( '.tm-team-logo-id' );
+				var preview = control.querySelector( '.tm-team-logo-preview' );
+				var select = control.querySelector( '.tm-select-team-logo' );
+				var remove = control.querySelector( '.tm-remove-team-logo' );
 
 				if ( select ) {
 					select.addEventListener( 'click', function ( event ) {

@@ -2,13 +2,13 @@
 /**
  * Defines available shortcodes.
  *
- * @link       https://www.tournamatch.com
+ * @link       https://github.com/dersimoezdag/tournament-manager
  * @since      1.0.0
  *
  * @package    TurnamentManager
  */
 
-namespace SimpleTournamentBrackets;
+namespace TurnamentManager;
 
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
@@ -20,7 +20,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 	 * @since      1.0.0
 	 *
 	 * @package    TurnamentManager
-	 * @author     Tournamatch <support@tournamatch.com>
+	 * @author     TurnamentManager
 	 */
 	class Shortcodes {
 
@@ -54,60 +54,60 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 
 			$attributes = array_change_key_case( (array) $attributes, CASE_LOWER );
 
-			if ( ( 'publish' !== get_post_status( $attributes['tournament_id'] ) ) || ( 'stb-tournament' !== get_post_type( $attributes['tournament_id'] ) ) ) {
+			if ( ( 'publish' !== get_post_status( $attributes['tournament_id'] ) ) || ( 'tm-tournament' !== get_post_type( $attributes['tournament_id'] ) ) ) {
 				return '';
 			}
 
-			if ( ! in_array( get_post_meta( $attributes['tournament_id'], 'stb_status', true ), array( 'in_progress', 'finished' ), true ) ) {
-				return '<p class="text-center">' . esc_html__( 'The tournament has not started.', 'simple-tournament-brackets' ) . '</p>';
+			if ( ! in_array( get_post_meta( $attributes['tournament_id'], 'tm_status', true ), array( 'in_progress', 'finished' ), true ) ) {
+				return '<p class="text-center">' . esc_html__( 'The tournament has not started.', 'turnamentmanager' ) . '</p>';
 			}
 
 			$round_language = array(
-				0 => esc_html__( 'Round 1', 'simple-tournament-brackets' ),
-				1 => esc_html__( 'Round 2', 'simple-tournament-brackets' ),
-				2 => esc_html__( 'Round 3', 'simple-tournament-brackets' ),
-				3 => esc_html__( 'Round 4', 'simple-tournament-brackets' ),
-				4 => esc_html__( 'Round 5', 'simple-tournament-brackets' ),
-				5 => esc_html__( 'Quarter-Finals', 'simple-tournament-brackets' ),
-				6 => esc_html__( 'Semi-Finals', 'simple-tournament-brackets' ),
-				7 => esc_html__( 'Finals', 'simple-tournament-brackets' ),
-				8 => esc_html__( 'Winner', 'simple-tournament-brackets' ),
+				0 => esc_html__( 'Round 1', 'turnamentmanager' ),
+				1 => esc_html__( 'Round 2', 'turnamentmanager' ),
+				2 => esc_html__( 'Round 3', 'turnamentmanager' ),
+				3 => esc_html__( 'Round 4', 'turnamentmanager' ),
+				4 => esc_html__( 'Round 5', 'turnamentmanager' ),
+				5 => esc_html__( 'Quarter-Finals', 'turnamentmanager' ),
+				6 => esc_html__( 'Semi-Finals', 'turnamentmanager' ),
+				7 => esc_html__( 'Finals', 'turnamentmanager' ),
+				8 => esc_html__( 'Winner', 'turnamentmanager' ),
 			);
 
 			$round_language = array_values( $round_language );
 
 			$options = array(
 				'ajax_url'         => admin_url( 'admin-ajax.php' ),
-				'site_url'         => get_rest_url( null, 'wp/v2/stb-tournament' ),
+				'site_url'         => get_rest_url( null, 'wp/v2/tm-tournament' ),
 				'can_edit_matches' => false,
 				'language'         => array(
-					'error'   => esc_html__( 'An error occurred.', 'simple-tournament-brackets' ),
+					'error'   => esc_html__( 'An error occurred.', 'turnamentmanager' ),
 					'rounds'  => $round_language,
-					'clear'   => esc_html__( 'Clear', 'simple-tournament-brackets' ),
-					'advance' => esc_html__( 'Advance {NAME}', 'simple-tournament-brackets' ),
-					'winner'  => esc_html__( 'Winner', 'simple-tournament-brackets' ),
+					'clear'   => esc_html__( 'Clear', 'turnamentmanager' ),
+					'advance' => esc_html__( 'Advance {NAME}', 'turnamentmanager' ),
+					'winner'  => esc_html__( 'Winner', 'turnamentmanager' ),
 				),
 			);
 
-			$color_options = stb_get_options();
+			$color_options = tm_get_options();
 
-			$inline_css  = '.simple-tournament-brackets-round-header {background-color: ' . sanitize_hex_color( $color_options['round_background_color'] ) . '; color: ' . sanitize_hex_color( $color_options['round_header_color'] ) . ';}';
-			$inline_css .= '.simple-tournament-brackets-competitor {background-color: ' . sanitize_hex_color( $color_options['match_background_color'] ) . '; color: ' . sanitize_hex_color( $color_options['match_color'] ) . ';}';
-			$inline_css .= '.simple-tournament-brackets-competitor-highlight {background-color: ' . sanitize_hex_color( $color_options['match_background_hover_color'] ) . '; color: ' . sanitize_hex_color( $color_options['match_hover_color'] ) . ';}';
-			$inline_css .= '.simple-tournament-brackets-progress {background-color: ' . sanitize_hex_color( $color_options['progress_color'] ) . '; }';
+			$inline_css  = '.turnamentmanager-round-header {background-color: ' . sanitize_hex_color( $color_options['round_background_color'] ) . '; color: ' . sanitize_hex_color( $color_options['round_header_color'] ) . ';}';
+			$inline_css .= '.turnamentmanager-competitor {background-color: ' . sanitize_hex_color( $color_options['match_background_color'] ) . '; color: ' . sanitize_hex_color( $color_options['match_color'] ) . ';}';
+			$inline_css .= '.turnamentmanager-competitor-highlight {background-color: ' . sanitize_hex_color( $color_options['match_background_hover_color'] ) . '; color: ' . sanitize_hex_color( $color_options['match_hover_color'] ) . ';}';
+			$inline_css .= '.turnamentmanager-progress {background-color: ' . sanitize_hex_color( $color_options['progress_color'] ) . '; }';
 
-			wp_register_style( 'simple-tournament-brackets-style', plugins_url( '../../css/main.css', __FILE__ ), array(), SIMPLE_TOURNAMENT_BRACKETS_VERSION );
-			wp_enqueue_style( 'simple-tournament-brackets-style' );
-			wp_add_inline_style( 'simple-tournament-brackets-style', $inline_css );
+			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
+			wp_enqueue_style( 'turnamentmanager-style' );
+			wp_add_inline_style( 'turnamentmanager-style', $inline_css );
 
-			wp_register_script( 'simple-tournament-brackets', plugins_url( '../../js/brackets.js', __FILE__ ), array(), SIMPLE_TOURNAMENT_BRACKETS_VERSION, true );
-			wp_localize_script( 'simple-tournament-brackets', 'simple_tournament_brackets_options', $options );
-			wp_enqueue_script( 'simple-tournament-brackets' );
+			wp_register_script( 'turnamentmanager', plugins_url( '../../js/brackets.js', __FILE__ ), array(), TURNAMENTMANAGER_VERSION, true );
+			wp_localize_script( 'turnamentmanager', 'turnamentmanager_options', $options );
+			wp_enqueue_script( 'turnamentmanager' );
 
-			do_action( 'stb_brackets_enqueued' );
+			do_action( 'tm_brackets_enqueued' );
 
-			$html  = sprintf( '<div id="simple-tournament-brackets-%d" class="simple-tournament-brackets" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
-			$html .= '<p class="text-center">' . esc_html__( 'Loading brackets...', 'simple-tournament-brackets' ) . '</p>';
+			$html  = sprintf( '<div id="turnamentmanager-%d" class="turnamentmanager" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
+			$html .= '<p class="text-center">' . esc_html__( 'Loading brackets...', 'turnamentmanager' ) . '</p>';
 			$html .= '</div>';
 
 			return $html;
@@ -130,15 +130,15 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				return '';
 			}
 
-			if ( ( 'publish' !== get_post_status( $attributes['tournament_id'] ) ) || ( 'stb-tournament' !== get_post_type( $attributes['tournament_id'] ) ) ) {
+			if ( ( 'publish' !== get_post_status( $attributes['tournament_id'] ) ) || ( 'tm-tournament' !== get_post_type( $attributes['tournament_id'] ) ) ) {
 				return '';
 			}
 
-			if ( ! in_array( get_post_meta( $attributes['tournament_id'], 'stb_status', true ), array( 'in_progress', 'finished' ), true ) ) {
-				return '<p class="text-center">' . esc_html__( 'The tournament has not started.', 'simple-tournament-brackets' ) . '</p>';
+			if ( ! in_array( get_post_meta( $attributes['tournament_id'], 'tm_status', true ), array( 'in_progress', 'finished' ), true ) ) {
+				return '<p class="text-center">' . esc_html__( 'The tournament has not started.', 'turnamentmanager' ) . '</p>';
 			}
 
-			$match_data  = get_post_meta( $attributes['tournament_id'], 'stb_match_data', true );
+			$match_data  = get_post_meta( $attributes['tournament_id'], 'tm_match_data', true );
 			$competitors = $match_data['competitors'];
 			$matches     = $match_data['matches'];
 
@@ -151,7 +151,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				}
 			);
 
-			$total_rounds          = stb_total_rounds( count( $competitors ) );
+			$total_rounds          = tm_total_rounds( count( $competitors ) );
 			$current_round_matches = pow( 2, $total_rounds - 1 );
 			$total_rounds          = $match_data['rounds'];
 			$match_count           = 0;
@@ -171,28 +171,28 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 						if ( isset( $matches[ $next_match_id ] ) && isset( $matches[ $next_match_id ][ $match_side ] ) ) {
 							if ( ( $matches[ $match_id ]['one_id'] === $matches[ $next_match_id ][ $match_side ] ) && isset( $matches[ $match_id ]['two_id'] ) ) {
 								/* translators: Both placeholders are competitor names. */
-								$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s defeated %2$s', 'simple-tournament-brackets' ), esc_html( $competitors[ $matches[ $match_id ]['one_id'] ]['name'] ), esc_html( $competitors[ $matches[ $match_id ]['two_id'] ]['name'] ) );
+								$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s defeated %2$s', 'turnamentmanager' ), esc_html( $competitors[ $matches[ $match_id ]['one_id'] ]['name'] ), esc_html( $competitors[ $matches[ $match_id ]['two_id'] ]['name'] ) );
 							} elseif ( ( $matches[ $match_id ]['two_id'] === $matches[ $next_match_id ][ $match_side ] ) && isset( $matches[ $match_id ]['one_id'] ) ) {
 								/* translators: Both placeholders are competitor names. */
-								$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s lost to %2$s', 'simple-tournament-brackets' ), esc_html( $competitors[ $matches[ $match_id ]['one_id'] ]['name'] ), esc_html( $competitors[ $matches[ $match_id ]['two_id'] ]['name'] ) );
+								$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s lost to %2$s', 'turnamentmanager' ), esc_html( $competitors[ $matches[ $match_id ]['one_id'] ]['name'] ), esc_html( $competitors[ $matches[ $match_id ]['two_id'] ]['name'] ) );
 							} else {
 								/* translators: A competitor name. */
-								$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s advanced', 'simple-tournament-brackets' ), esc_html( $competitors[ $matches[ $next_match_id ][ $match_side ] ]['name'] ) );
+								$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s advanced', 'turnamentmanager' ), esc_html( $competitors[ $matches[ $next_match_id ][ $match_side ] ]['name'] ) );
 							}
 						} elseif ( isset( $matches[ $match_id ]['one_id'] ) && $matches[ $match_id ]['two_id'] ) {
 							/* translators: Both placeholders are competitor names. */
-							$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s vs %2$s', 'simple-tournament-brackets' ), esc_html( $competitors[ $matches[ $match_id ]['one_id'] ]['name'] ), esc_html( $competitors[ $matches[ $match_id ]['two_id'] ]['name'] ) );
+							$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s vs %2$s', 'turnamentmanager' ), esc_html( $competitors[ $matches[ $match_id ]['one_id'] ]['name'] ), esc_html( $competitors[ $matches[ $match_id ]['two_id'] ]['name'] ) );
 						} elseif ( isset( $matches[ $match_id ]['one_id'] ) ) {
 							/* translators: A competitor name. */
-							$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s opponent not yet decided', 'simple-tournament-brackets' ), esc_html( $competitors[ $matches[ $match_id ]['one_id'] ]['name'] ) );
+							$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s opponent not yet decided', 'turnamentmanager' ), esc_html( $competitors[ $matches[ $match_id ]['one_id'] ]['name'] ) );
 						} elseif ( isset( $matches[ $match_id ]['two_id'] ) ) {
 							/* translators: A competitor name. */
-							$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s opponent not yet decided', 'simple-tournament-brackets' ), esc_html( $competitors[ $matches[ $match_id ]['two_id'] ]['name'] ) );
+							$matches[ $match_id ]['competitors'] = sprintf( __( '%1$s opponent not yet decided', 'turnamentmanager' ), esc_html( $competitors[ $matches[ $match_id ]['two_id'] ]['name'] ) );
 						} else {
-							$matches[ $match_id ]['competitors'] = __( 'Match competitors not yet decided', 'simple-tournament-brackets' );
+							$matches[ $match_id ]['competitors'] = __( 'Match competitors not yet decided', 'turnamentmanager' );
 						}
 					} else {
-						$matches[ $match_id ]['competitors'] = __( 'Match competitors not yet decided', 'simple-tournament-brackets' );
+						$matches[ $match_id ]['competitors'] = __( 'Match competitors not yet decided', 'turnamentmanager' );
 					}
 
 					++$match_id;
@@ -220,14 +220,14 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				}
 			);
 
-			wp_register_style( 'simple-tournament-brackets-style', plugins_url( '../../css/main.css', __FILE__ ), array(), SIMPLE_TOURNAMENT_BRACKETS_VERSION );
-			wp_enqueue_style( 'simple-tournament-brackets-style' );
+			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
+			wp_enqueue_style( 'turnamentmanager-style' );
 
 			$table_headings = array(
-				'round'       => __( 'Round', 'simple-tournament-brackets' ),
-				'match'       => __( 'Match', 'simple-tournament-brackets' ),
-				'competitors' => __( 'Competitors', 'simple-tournament-brackets' ),
-				'result'      => __( 'Result', 'simple-tournament-brackets' ),
+				'round'       => __( 'Round', 'turnamentmanager' ),
+				'match'       => __( 'Match', 'turnamentmanager' ),
+				'competitors' => __( 'Competitors', 'turnamentmanager' ),
+				'result'      => __( 'Result', 'turnamentmanager' ),
 			);
 
 			/**
@@ -239,26 +239,26 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			 * field to render in the table body, and the array value is the text displayed in the table heading.
 			 * @param array $attributes Array of attributes given in this shortcode.
 			 */
-			$table_headings = apply_filters( 'simple_tournament_brackets_match_list_table_headings', $table_headings, $attributes );
+			$table_headings = apply_filters( 'turnamentmanager_match_list_table_headings', $table_headings, $attributes );
 
 			if ( is_null( $table_headings ) || 0 === count( $table_headings ) ) {
 				return '';
 			}
 
-			$html  = sprintf( '<table id="simple-tournament-brackets-match-list-%d" class="simple-tournament-brackets-match-list" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
-			$html .= '<tr class="simple-tournament-brackets-match-list-table-header">';
+			$html  = sprintf( '<table id="turnamentmanager-match-list-%d" class="turnamentmanager-match-list" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
+			$html .= '<tr class="turnamentmanager-match-list-table-header">';
 
 			foreach ( $table_headings as $id => $title ) {
-				$html .= '<th class="simple-tournament-brackets-match-list-table-header-' . esc_html( $id ) . '">' . esc_html( $title ) . '</th>';
+				$html .= '<th class="turnamentmanager-match-list-table-header-' . esc_html( $id ) . '">' . esc_html( $title ) . '</th>';
 			}
 
 			$html .= '</tr>';
-			$html .= '<tbody class="simple-tournament-brackets-match-list-table-body">';
+			$html .= '<tbody class="turnamentmanager-match-list-table-body">';
 
 			foreach ( $matches as $match ) {
-				$html .= '<tr class="simple-tournament-brackets-match-list-table-row">';
+				$html .= '<tr class="turnamentmanager-match-list-table-row">';
 				foreach ( array_keys( $table_headings ) as $field ) {
-					$html .= '<td class="simple-tournament-brackets-match-list-table-row-' . esc_html( $field ) . '">';
+					$html .= '<td class="turnamentmanager-match-list-table-row-' . esc_html( $field ) . '">';
 					if ( isset( $match[ $field ] ) ) {
 
 						/**
@@ -268,7 +268,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 						 *
 						 * @param string $content Content to render.
 						 */
-						$content = apply_filters( 'simple_tournament_brackets_match_list_table_row_' . $field, $match[ $field ] );
+						$content = apply_filters( 'turnamentmanager_match_list_table_row_' . $field, $match[ $field ] );
 
 						$html .= wp_kses_post( $content );
 					}
@@ -298,23 +298,23 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				return '';
 			}
 
-			if ( ( 'publish' !== get_post_status( $attributes['tournament_id'] ) ) || ( 'stb-tournament' !== get_post_type( $attributes['tournament_id'] ) ) ) {
+			if ( ( 'publish' !== get_post_status( $attributes['tournament_id'] ) ) || ( 'tm-tournament' !== get_post_type( $attributes['tournament_id'] ) ) ) {
 				return '';
 			}
 
-			$match_data = get_post_meta( $attributes['tournament_id'], 'stb_match_data', true );
+			$match_data = get_post_meta( $attributes['tournament_id'], 'tm_match_data', true );
 			if ( ! is_array( $match_data ) || ! isset( $match_data['competitors'] ) || ! is_array( $match_data['competitors'] ) ) {
 				return '';
 			}
 
-			wp_register_style( 'simple-tournament-brackets-style', plugins_url( '../../css/main.css', __FILE__ ), array(), SIMPLE_TOURNAMENT_BRACKETS_VERSION );
-			wp_enqueue_style( 'simple-tournament-brackets-style' );
+			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
+			wp_enqueue_style( 'turnamentmanager-style' );
 
 			$html  = sprintf( '<table id="turnamentmanager-teams-%d" class="turnamentmanager-teams-table" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
 			$html .= '<thead><tr>';
-			$html .= '<th class="turnamentmanager-teams-logo">' . esc_html__( 'Logo', 'simple-tournament-brackets' ) . '</th>';
-			$html .= '<th class="turnamentmanager-teams-team">' . esc_html__( 'Team', 'simple-tournament-brackets' ) . '</th>';
-			$html .= '<th class="turnamentmanager-teams-players">' . esc_html__( 'Players', 'simple-tournament-brackets' ) . '</th>';
+			$html .= '<th class="turnamentmanager-teams-logo">' . esc_html__( 'Logo', 'turnamentmanager' ) . '</th>';
+			$html .= '<th class="turnamentmanager-teams-team">' . esc_html__( 'Team', 'turnamentmanager' ) . '</th>';
+			$html .= '<th class="turnamentmanager-teams-players">' . esc_html__( 'Players', 'turnamentmanager' ) . '</th>';
 			$html .= '</tr></thead><tbody>';
 
 			foreach ( $match_data['competitors'] as $competitor ) {

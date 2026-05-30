@@ -2,13 +2,13 @@
 /**
  * Defines the validation for the total number of competitors.
  *
- * @link       https://www.tournamatch.com
+ * @link       https://github.com/dersimoezdag/tournament-manager
  * @since      1.2.0
  *
  * @package    TurnamentManager
  */
 
-namespace SimpleTournamentBrackets\Validations;
+namespace TurnamentManager\Validations;
 
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * @since      1.2.0
  *
  * @package    TurnamentManager
- * @author     Tournamatch <support@tournamatch.com>
+ * @author     TurnamentManager
  */
 class Competitor_Count implements Validation {
 
@@ -64,6 +64,6 @@ class Competitor_Count implements Validation {
 	 * @return string A message explaining why this validation fails.
 	 */
 	public function failure_message() {
-		return __( 'The total number of competitors must be greater than or equal to 4 and less than or equal to 256.', 'simple-tournament-brackets' );
+		return __( 'The total number of competitors must be greater than or equal to 4 and less than or equal to 256.', 'turnamentmanager' );
 	}
 }

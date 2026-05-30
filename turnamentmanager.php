@@ -12,7 +12,7 @@
  * Plugin Name: TurnamentManager
  * Plugin URI: https://github.com/dersimoezdag/tournament-manager
  * Description: Manage tournaments with a simple easy-to-use interface on your website.
- * Version: 1.0.0
+ * Version: 1.3.1
  * Author: TurnamentManager
  * Author URI: https://github.com/dersimoezdag/tournament-manager
  * License: Free
@@ -21,105 +21,105 @@
 // Exit if accessed directly.
 defined('ABSPATH') || exit;
 
-if (! defined('SIMPLE_TOURNAMENT_BRACKETS_VERSION')) {
-	define('SIMPLE_TOURNAMENT_BRACKETS_VERSION', '1.3.1');
+if (! defined('TURNAMENTMANAGER_VERSION')) {
+	define('TURNAMENTMANAGER_VERSION', '1.3.1');
 }
 
-if (! defined('__STBPATH')) {
-	define('__STBPATH', plugin_dir_path(__FILE__));
+if (! defined('__TMPATH')) {
+	define('__TMPATH', plugin_dir_path(__FILE__));
 }
 
-if (! defined('STB_API_VERSION')) {
-	define('STB_API_VERSION', '4.5.0');
+if (! defined('TM_API_VERSION')) {
+	define('TM_API_VERSION', '4.5.0');
 }
 
-if (! defined('STB_API')) {
-	define('STB_API', 'https://www.simpletournamentbrackets.com/api');
+if (! defined('TM_API')) {
+	define('TM_API', 'https://github.com/dersimoezdag/tournament-manager');
 }
 
-if (! defined('STB_EXTENSIONS_ENABLED')) {
-	define('STB_EXTENSIONS_ENABLED', false);
+if (! defined('TM_EXTENSIONS_ENABLED')) {
+	define('TM_EXTENSIONS_ENABLED', false);
 }
 
-if (! function_exists('simple_tournament_brackets_include_dependencies')) {
+if (! function_exists('turnamentmanager_include_dependencies')) {
 	/**
 	 * Include necessary dependencies.
 	 *
 	 * @since 1.0.0
 	 */
-	function simple_tournament_brackets_include_dependencies()
+	function turnamentmanager_include_dependencies()
 	{
 		if (is_admin()) {
-			require_once __STBPATH . 'includes/classes/class-admin.php';
-			require_once __STBPATH . 'includes/validations/class-validation.php';
-			require_once __STBPATH . 'includes/validations/class-competitor-count.php';
-			require_once __STBPATH . 'includes/validations/class-unique-competitors.php';
+			require_once __TMPATH . 'includes/classes/class-admin.php';
+			require_once __TMPATH . 'includes/validations/class-validation.php';
+			require_once __TMPATH . 'includes/validations/class-competitor-count.php';
+			require_once __TMPATH . 'includes/validations/class-unique-competitors.php';
 		}
-		require_once __STBPATH . 'includes/classes/class-shortcodes.php';
+		require_once __TMPATH . 'includes/classes/class-shortcodes.php';
 	}
 }
-add_action('init', 'simple_tournament_brackets_include_dependencies');
+add_action('init', 'turnamentmanager_include_dependencies');
 
-require_once __STBPATH . 'includes/classes/class-initialize.php';
+require_once __TMPATH . 'includes/classes/class-initialize.php';
 
-if (! function_exists('simple_tournament_brackets_activate')) {
+if (! function_exists('turnamentmanager_activate')) {
 	/**
-	 * Adds the manage_stb capability to the administrator role on activation.
+	 * Adds the manage_tm capability to the administrator role on activation.
 	 *
 	 * @since 1.3.0
 	 */
-	function simple_tournament_brackets_activate()
+	function turnamentmanager_activate()
 	{
 		$admin_role = get_role('administrator');
 		if ($admin_role) {
-			$admin_role->add_cap('manage_stb');
+			$admin_role->add_cap('manage_tm');
 		}
 	}
 
-	register_activation_hook(__FILE__, 'simple_tournament_brackets_activate');
+	register_activation_hook(__FILE__, 'turnamentmanager_activate');
 }
 
-if (! function_exists('simple_tournament_brackets_deactivate')) {
+if (! function_exists('turnamentmanager_deactivate')) {
 	/**
-	 * Removes the manage_stb capability from the administrator role on deactivation.
+	 * Removes the manage_tm capability from the administrator role on deactivation.
 	 *
 	 * @since 1.3.0
 	 */
-	function simple_tournament_brackets_deactivate()
+	function turnamentmanager_deactivate()
 	{
 		$admin_role = get_role('administrator');
 		if ($admin_role) {
-			$admin_role->remove_cap('manage_stb');
+			$admin_role->remove_cap('manage_tm');
 		}
 	}
 
-	register_deactivation_hook(__FILE__, 'simple_tournament_brackets_deactivate');
+	register_deactivation_hook(__FILE__, 'turnamentmanager_deactivate');
 }
 
-if (! function_exists('simple_tournament_brackets_upgrade')) {
+if (! function_exists('turnamentmanager_upgrade')) {
 	/**
 	 * Handles upgrade routines when the plugin version changes.
 	 *
 	 * @since 1.3.0
 	 */
-	function simple_tournament_brackets_upgrade()
+	function turnamentmanager_upgrade()
 	{
-		$raw            = get_option('stb_options', array());
+		$raw            = get_option('tm_options', array());
 		$stored_version = isset($raw['version']) ? $raw['version'] : '0';
 
 		if (version_compare($stored_version, '1.3.0', '<')) {
 			$admin_role = get_role('administrator');
 			if ($admin_role) {
-				$admin_role->add_cap('manage_stb');
+				$admin_role->add_cap('manage_tm');
 			}
 		}
 
-		if (version_compare($stored_version, SIMPLE_TOURNAMENT_BRACKETS_VERSION, '<')) {
-			stb_update_option('version', SIMPLE_TOURNAMENT_BRACKETS_VERSION);
+		if (version_compare($stored_version, TURNAMENTMANAGER_VERSION, '<')) {
+			tm_update_option('version', TURNAMENTMANAGER_VERSION);
 		}
 	}
 
-	add_action('admin_init', 'simple_tournament_brackets_upgrade');
+	add_action('admin_init', 'turnamentmanager_upgrade');
 }
 
 /*
@@ -162,7 +162,7 @@ if (! function_exists('array_keys_exist')) {
 	}
 }
 
-if (! function_exists('stb_api_address')) {
+if (! function_exists('tm_api_address')) {
 	/**
 	 * Returns the API url for a given path.
 	 *
@@ -173,17 +173,17 @@ if (! function_exists('stb_api_address')) {
 	 *
 	 * @return string
 	 */
-	function stb_api_address($path = '', $version = '')
+	function tm_api_address($path = '', $version = '')
 	{
 		if (0 === strlen($version)) {
-			$version = STB_API_VERSION;
+			$version = TM_API_VERSION;
 		}
 
-		return STB_API . '/sem.php?action=' . $path;
+		return TM_API . '/sem.php?action=' . $path;
 	}
 }
 
-if (! function_exists('stb_get_default_options')) {
+if (! function_exists('tm_get_default_options')) {
 	/**
 	 * Returns the default options for TurnamentManager.
 	 *
@@ -191,10 +191,10 @@ if (! function_exists('stb_get_default_options')) {
 	 *
 	 * @return array Array of options.
 	 */
-	function stb_get_default_options()
+	function tm_get_default_options()
 	{
 		return apply_filters(
-			'stb_default_options',
+			'tm_default_options',
 			array(
 				'round_header_color'           => '#ffffff',
 				'round_background_color'       => '#547abe',
@@ -203,13 +203,13 @@ if (! function_exists('stb_get_default_options')) {
 				'match_hover_color'            => '#ffffff',
 				'match_background_hover_color' => '#6b6b6b',
 				'progress_color'               => '#ff4200',
-				'version'                      => SIMPLE_TOURNAMENT_BRACKETS_VERSION,
+				'version'                      => TURNAMENTMANAGER_VERSION,
 			)
 		);
 	}
 }
 
-if (! function_exists('stb_get_options')) {
+if (! function_exists('tm_get_options')) {
 	/**
 	 * Retrieves an array of TurnamentManager options.
 	 *
@@ -217,13 +217,13 @@ if (! function_exists('stb_get_options')) {
 	 *
 	 * @return array An array of options.
 	 */
-	function stb_get_options()
+	function tm_get_options()
 	{
-		$options        = stb_get_default_options();
-		$stored_options = get_option('stb_options');
+		$options        = tm_get_default_options();
+		$stored_options = get_option('tm_options');
 
 		if (false === $stored_options) {
-			$stored_options = get_option('simple_tournament_brackets_options');
+			$stored_options = get_option('turnamentmanager_options');
 		}
 
 		if (is_array($stored_options)) {
@@ -234,7 +234,7 @@ if (! function_exists('stb_get_options')) {
 	}
 }
 
-if (! function_exists('stb_get_option')) {
+if (! function_exists('tm_get_option')) {
 	/**
 	 * Retrieves a TurnamentManager option value by option name.
 	 *
@@ -245,15 +245,15 @@ if (! function_exists('stb_get_option')) {
 	 *
 	 * @return mixed The option value.
 	 */
-	function stb_get_option($option, $default_value = false)
+	function tm_get_option($option, $default_value = false)
 	{
-		$options = stb_get_options();
+		$options = tm_get_options();
 
 		return isset($options[$option]) ? $options[$option] : $default_value;
 	}
 }
 
-if (! function_exists('stb_update_option')) {
+if (! function_exists('tm_update_option')) {
 	/**
 	 * Updates a single TurnamentManager option.
 	 *
@@ -262,18 +262,18 @@ if (! function_exists('stb_update_option')) {
 	 * @param string $option The option name.
 	 * @param mixed  $value The value to set.
 	 */
-	function stb_update_option($option, $value)
+	function tm_update_option($option, $value)
 	{
-		$options = stb_get_options();
+		$options = tm_get_options();
 
 		$options[$option] = $value;
 
-		$options = apply_filters('stb_save_options', $options);
-		update_option('stb_options', $options);
+		$options = apply_filters('tm_save_options', $options);
+		update_option('tm_options', $options);
 	}
 }
 
-if (! function_exists('stb_verify_plugin_dependencies')) {
+if (! function_exists('tm_verify_plugin_dependencies')) {
 	/**
 	 * Verifies a plugin meets the necessary dependencies to activate.
 	 *
@@ -281,7 +281,7 @@ if (! function_exists('stb_verify_plugin_dependencies')) {
 	 *
 	 * @param array $dependencies Array of dependencies to verify.
 	 */
-	function stb_verify_plugin_dependencies($dependencies)
+	function tm_verify_plugin_dependencies($dependencies)
 	{
 		$errors = array();
 
@@ -325,7 +325,7 @@ if (! function_exists('stb_verify_plugin_dependencies')) {
  * @param string $plugin_name Name of the plugin.
  * @param array  $failed_dependencies Array of dependencies (plugin name and required version) required for the given $plugin_name.
  */
-function stb_dependency_notice($plugin_name, $failed_dependencies)
+function tm_dependency_notice($plugin_name, $failed_dependencies)
 {
 	add_action(
 		'admin_notices',
@@ -335,14 +335,14 @@ function stb_dependency_notice($plugin_name, $failed_dependencies)
 			<p>
 				<?php
 				/* translators: A plugin name surrounded by <strong></strong> tags. */
-				printf(esc_html__('%1$s%2$s%3$s has been deactivated because the minimum version was not met for one or more plugins.', 'simple-tournament-brackets'), '<strong>', esc_html($plugin_name), '</strong>');
+				printf(esc_html__('%1$s%2$s%3$s has been deactivated because the minimum version was not met for one or more plugins.', 'turnamentmanager'), '<strong>', esc_html($plugin_name), '</strong>');
 				echo ' ';
-				esc_html_e('Please install or update all necessary dependencies and try again.', 'simple-tournament-brackets');
+				esc_html_e('Please install or update all necessary dependencies and try again.', 'turnamentmanager');
 				echo '<ul style="margin-left: 20px;">';
 				foreach ($failed_dependencies as $failed_dependency) {
 					echo '<li>';
 					/* translators: Name of plugin that is required, and then the required version of that plugin. */
-					printf(esc_html__('Requires "%1$s" version >= %2$s', 'simple-tournament-brackets'), esc_html($failed_dependency['plugin_name']), esc_html($failed_dependency['requires_version']));
+					printf(esc_html__('Requires "%1$s" version >= %2$s', 'turnamentmanager'), esc_html($failed_dependency['plugin_name']), esc_html($failed_dependency['requires_version']));
 					if (isset($failed_dependency['found_version'])) {
 						echo ' (found version ' . esc_html($failed_dependency['found_version']) . ')';
 					} elseif (isset($failed_dependency['missing'])) {
@@ -359,9 +359,9 @@ function stb_dependency_notice($plugin_name, $failed_dependencies)
 	);
 }
 
-if (! function_exists('stb_get_api_headers')) {
+if (! function_exists('tm_get_api_headers')) {
 	/**
-	 * Defines headers needed for STB REST API calls.
+	 * Defines headers needed for TM REST API calls.
 	 *
 	 * @since 1.2.0
 	 *
@@ -369,15 +369,15 @@ if (! function_exists('stb_get_api_headers')) {
 	 *
 	 * @return array
 	 */
-	function stb_get_api_headers($license_key = '')
+	function tm_get_api_headers($license_key = '')
 	{
-		$license_key = strlen($license_key) > 0 ? $license_key : stb_get_option('license_key', '');
+		$license_key = strlen($license_key) > 0 ? $license_key : tm_get_option('license_key', '');
 		$http_host   = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
 
 		$headers = array(
 			'Content-Type'    => 'application/json; charset=utf-8',
 			'Accept'          => 'application/json; charset=utf-8',
-			'Api-Version'     => STB_API_VERSION,
+			'Api-Version'     => TM_API_VERSION,
 			'Api-License-Key' => $license_key,
 			'Api-Host'        => $http_host,
 		);
@@ -386,7 +386,7 @@ if (! function_exists('stb_get_api_headers')) {
 	}
 }
 
-if (! function_exists('stb_total_rounds')) {
+if (! function_exists('tm_total_rounds')) {
 	/**
 	 * Returns the total number of rounds for the given tournament size.
 	 *
@@ -396,13 +396,13 @@ if (! function_exists('stb_total_rounds')) {
 	 *
 	 * @return integer Total number of rounds.
 	 */
-	function stb_total_rounds($total_competitors)
+	function tm_total_rounds($total_competitors)
 	{
 		return intval(ceil(log($total_competitors, 2)));
 	}
 }
 
-if (! function_exists('stb_calculate_next_spots')) {
+if (! function_exists('tm_calculate_next_spots')) {
 	/**
 	 * Calculates the array of next match spots for each match.
 	 *
@@ -412,9 +412,9 @@ if (! function_exists('stb_calculate_next_spots')) {
 	 *
 	 * @return integer[]
 	 */
-	function stb_calculate_next_spots($competitor_count)
+	function tm_calculate_next_spots($competitor_count)
 	{
-		$total_rounds          = stb_total_rounds($competitor_count);
+		$total_rounds          = tm_total_rounds($competitor_count);
 		$current_round_matches = pow(2, $total_rounds - 1);
 		$match_count           = 0;
 		$next_spots            = array();

@@ -2,18 +2,18 @@
 /**
  * Initializes everything needed for this plugin.
  *
- * @link       https://www.tournamatch.com
+ * @link       https://github.com/dersimoezdag/tournament-manager
  * @since      1.0.0
  *
  * @package    TurnamentManager
  */
 
-namespace SimpleTournamentBrackets;
+namespace TurnamentManager;
 
 // Exit if accessed directly.
-use SimpleTournamentBrackets\Validations\Competitor_Count;
-use SimpleTournamentBrackets\Validations\Unique_Competitors;
-use SimpleTournamentBrackets\Validations\Validation;
+use TurnamentManager\Validations\Competitor_Count;
+use TurnamentManager\Validations\Unique_Competitors;
+use TurnamentManager\Validations\Validation;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,7 +24,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 	 * @since      1.0.0
 	 *
 	 * @package    TurnamentManager
-	 * @author     Tournamatch <support@tournamatch.com>
+	 * @author     TurnamentManager
 	 */
 	class Initialize {
 
@@ -38,11 +38,11 @@ if ( ! class_exists( 'Initialize' ) ) {
 			$actions = array(
 				'init'                         => 'register_post_types',
 				'rest_api_init'                => 'register_rest_meta_fields',
-				'save_post_stb-tournament'     => 'save_custom_meta',
+				'save_post_tm-tournament'     => 'save_custom_meta',
 				'admin_post_start_tournament'  => 'start_tournament',
 				'admin_post_reset_tournament'  => 'reset_tournament',
 				'admin_post_finish_tournament' => 'finish_tournament',
-				'wp_ajax_stb_get_nonce'        => 'get_nonce',
+				'wp_ajax_tm_get_nonce'        => 'get_nonce',
 			);
 
 			foreach ( $actions as $hook_name => $callable ) {
@@ -62,31 +62,31 @@ if ( ! class_exists( 'Initialize' ) ) {
 			$encoding = 'PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCAxNzkyIDE3OTIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTUyMiA4ODNxLTc0LTE2Mi03NC0zNzFoLTI1NnY5NnEwIDc4IDk0LjUgMTYydDIzNS41IDExM3ptMTA3OC0yNzV2LTk2aC0yNTZxMCAyMDktNzQgMzcxIDE0MS0yOSAyMzUuNS0xMTN0OTQuNS0xNjJ6bTEyOC0xMjh2MTI4cTAgNzEtNDEuNSAxNDN0LTExMiAxMzAtMTczIDk3LjUtMjE1LjUgNDQuNXEtNDIgNTQtOTUgOTUtMzggMzQtNTIuNSA3Mi41dC0xNC41IDg5LjVxMCA1NCAzMC41IDkxdDk3LjUgMzdxNzUgMCAxMzMuNSA0NS41dDU4LjUgMTE0LjV2NjRxMCAxNC05IDIzdC0yMyA5aC04MzJxLTE0IDAtMjMtOXQtOS0yM3YtNjRxMC02OSA1OC41LTExNC41dDEzMy41LTQ1LjVxNjcgMCA5Ny41LTM3dDMwLjUtOTFxMC01MS0xNC41LTg5LjV0LTUyLjUtNzIuNXEtNTMtNDEtOTUtOTUtMTEzLTUtMjE1LjUtNDQuNXQtMTczLTk3LjUtMTEyLTEzMC00MS41LTE0M3YtMTI4cTAtNDAgMjgtNjh0NjgtMjhoMjg4di05NnEwLTY2IDQ3LTExM3QxMTMtNDdoNTc2cTY2IDAgMTEzIDQ3dDQ3IDExM3Y5NmgyODhxNDAgMCA2OCAyOHQyOCA2OHoiLz48L3N2Zz4=';
 
 			register_post_type(
-				'stb-tournament',
+				'tm-tournament',
 				array(
 					'labels'              => array(
-						'name'                     => esc_html__( 'Tournaments', 'simple-tournament-brackets' ),
-						'singular_name'            => esc_html__( 'Tournament', 'simple-tournament-brackets' ),
-						'add_new'                  => esc_html__( 'Add New', 'simple-tournament-brackets' ),
-						'add_new_item'             => esc_html__( 'Add New Tournament', 'simple-tournament-brackets' ),
-						'edit_item'                => esc_html__( 'Edit Tournament', 'simple-tournament-brackets' ),
-						'new_item'                 => esc_html__( 'New Tournament', 'simple-tournament-brackets' ),
-						'view_item'                => esc_html__( 'View Tournament', 'simple-tournament-brackets' ),
-						'view_items'               => esc_html__( 'View Tournaments', 'simple-tournament-brackets' ),
-						'search_items'             => esc_html__( 'Search Tournaments', 'simple-tournament-brackets' ),
-						'not_found'                => esc_html__( 'No Tournaments found.', 'simple-tournament-brackets' ),
-						'not_found_in_trash'       => esc_html__( 'No tournaments found in Trash.', 'simple-tournament-brackets' ),
-						'all_items'                => esc_html__( 'All Tournaments', 'simple-tournament-brackets' ),
-						'archives'                 => esc_html__( 'Tournament Archives', 'simple-tournament-brackets' ),
-						'attributes'               => esc_html__( 'Tournament Attributes', 'simple-tournament-brackets' ),
-						'filter_items_list'        => esc_html__( 'Filter tournaments list', 'simple-tournament-brackets' ),
-						'items_list_navigation'    => esc_html__( 'Tournaments list navigation', 'simple-tournament-brackets' ),
-						'items_list'               => esc_html__( 'Tournaments list', 'simple-tournament-brackets' ),
-						'item_published'           => esc_html__( 'Tournament published.', 'simple-tournament-brackets' ),
-						'item_published_privately' => esc_html__( 'Tournament published privately.', 'simple-tournament-brackets' ),
-						'item_reverted_to_draft'   => esc_html__( 'Tournament reverted to draft.', 'simple-tournament-brackets' ),
-						'item_scheduled'           => esc_html__( 'Tournament scheduled.', 'simple-tournament-brackets' ),
-						'item_updated'             => esc_html__( 'Tournament updated.', 'simple-tournament-brackets' ),
+						'name'                     => esc_html__( 'Tournaments', 'turnamentmanager' ),
+						'singular_name'            => esc_html__( 'Tournament', 'turnamentmanager' ),
+						'add_new'                  => esc_html__( 'Add New', 'turnamentmanager' ),
+						'add_new_item'             => esc_html__( 'Add New Tournament', 'turnamentmanager' ),
+						'edit_item'                => esc_html__( 'Edit Tournament', 'turnamentmanager' ),
+						'new_item'                 => esc_html__( 'New Tournament', 'turnamentmanager' ),
+						'view_item'                => esc_html__( 'View Tournament', 'turnamentmanager' ),
+						'view_items'               => esc_html__( 'View Tournaments', 'turnamentmanager' ),
+						'search_items'             => esc_html__( 'Search Tournaments', 'turnamentmanager' ),
+						'not_found'                => esc_html__( 'No Tournaments found.', 'turnamentmanager' ),
+						'not_found_in_trash'       => esc_html__( 'No tournaments found in Trash.', 'turnamentmanager' ),
+						'all_items'                => esc_html__( 'All Tournaments', 'turnamentmanager' ),
+						'archives'                 => esc_html__( 'Tournament Archives', 'turnamentmanager' ),
+						'attributes'               => esc_html__( 'Tournament Attributes', 'turnamentmanager' ),
+						'filter_items_list'        => esc_html__( 'Filter tournaments list', 'turnamentmanager' ),
+						'items_list_navigation'    => esc_html__( 'Tournaments list navigation', 'turnamentmanager' ),
+						'items_list'               => esc_html__( 'Tournaments list', 'turnamentmanager' ),
+						'item_published'           => esc_html__( 'Tournament published.', 'turnamentmanager' ),
+						'item_published_privately' => esc_html__( 'Tournament published privately.', 'turnamentmanager' ),
+						'item_reverted_to_draft'   => esc_html__( 'Tournament reverted to draft.', 'turnamentmanager' ),
+						'item_scheduled'           => esc_html__( 'Tournament scheduled.', 'turnamentmanager' ),
+						'item_updated'             => esc_html__( 'Tournament updated.', 'turnamentmanager' ),
 					),
 					'public'              => false,
 					'publicly_queryable'  => true,
@@ -113,9 +113,9 @@ if ( ! class_exists( 'Initialize' ) ) {
 		 */
 		public function register_rest_meta_fields() {
 
-			$field = 'stb_status';
+			$field = 'tm_status';
 			register_rest_field(
-				'stb-tournament',
+				'tm-tournament',
 				$field,
 				array(
 					'get_callback'    => function ( $data ) use ( $field ) {
@@ -138,9 +138,9 @@ if ( ! class_exists( 'Initialize' ) ) {
 				)
 			);
 
-			$field = 'stb_competitors';
+			$field = 'tm_competitors';
 			register_rest_field(
-				'stb-tournament',
+				'tm-tournament',
 				$field,
 				array(
 					'get_callback'    => function ( $data ) use ( $field ) {
@@ -160,9 +160,9 @@ if ( ! class_exists( 'Initialize' ) ) {
 				)
 			);
 
-			$field = 'stb_match_data';
+			$field = 'tm_match_data';
 			register_rest_field(
-				'stb-tournament',
+				'tm-tournament',
 				$field,
 				array(
 					'get_callback'    => function ( $data ) use ( $field ) {
@@ -183,33 +183,33 @@ if ( ! class_exists( 'Initialize' ) ) {
 			);
 
 			register_rest_route(
-				'wp/v2/stb-tournament',
+				'wp/v2/tm-tournament',
 				'/tournament-matches/advance/',
 				array(
 					array(
 						'methods'             => \WP_REST_Server::EDITABLE,
 						'callback'            => array( $this, 'update_match' ),
 						'permission_callback' => function () {
-							return current_user_can( 'manage_stb' );
+							return current_user_can( 'manage_tm' );
 						},
 						'args'                => array(
 							'id'            => array(
-								'description' => esc_html__( 'Id for the match.', 'simple-tournament-brackets' ),
+								'description' => esc_html__( 'Id for the match.', 'turnamentmanager' ),
 								'type'        => 'integer',
 								'required'    => true,
 							),
 							'tournament_id' => array(
-								'description' => esc_html__( 'Tournament Id for the match.', 'simple-tournament-brackets' ),
+								'description' => esc_html__( 'Tournament Id for the match.', 'turnamentmanager' ),
 								'type'        => 'integer',
 								'required'    => true,
 							),
 							'winner_id'     => array(
-								'description' => esc_html__( 'Winner id for the match.', 'simple-tournament-brackets' ),
+								'description' => esc_html__( 'Winner id for the match.', 'turnamentmanager' ),
 								'type'        => 'integer',
 								'required'    => true,
 							),
 							'result'        => array(
-								'description' => esc_html__( 'Optional result for the match.', 'simple-tournament-brackets' ),
+								'description' => esc_html__( 'Optional result for the match.', 'turnamentmanager' ),
 								'type'        => 'string',
 								'required'    => false,
 							),
@@ -219,23 +219,23 @@ if ( ! class_exists( 'Initialize' ) ) {
 			);
 
 			register_rest_route(
-				'wp/v2/stb-tournament',
+				'wp/v2/tm-tournament',
 				'/tournament-matches/clear/',
 				array(
 					array(
 						'methods'             => \WP_REST_Server::EDITABLE,
 						'callback'            => array( $this, 'clear_match' ),
 						'permission_callback' => function () {
-							return current_user_can( 'manage_stb' );
+							return current_user_can( 'manage_tm' );
 						},
 						'args'                => array(
 							'id'            => array(
-								'description' => esc_html__( 'Id for the match.', 'simple-tournament-brackets' ),
+								'description' => esc_html__( 'Id for the match.', 'turnamentmanager' ),
 								'type'        => 'integer',
 								'required'    => true,
 							),
 							'tournament_id' => array(
-								'description' => esc_html__( 'Tournament Id for the match.', 'simple-tournament-brackets' ),
+								'description' => esc_html__( 'Tournament Id for the match.', 'turnamentmanager' ),
 								'type'        => 'integer',
 								'required'    => true,
 							),
@@ -270,17 +270,17 @@ if ( ! class_exists( 'Initialize' ) ) {
 		 */
 		public function clear_match( \WP_REST_Request $request ) {
 			if ( false === get_post_status( $request['tournament_id'] ) ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'Tournament does not exist.', 'simple-tournament-brackets' ), array( 'status' => 404 ) );
+				return new \WP_Error( 'rest_custom_error', esc_html__( 'Tournament does not exist.', 'turnamentmanager' ), array( 'status' => 404 ) );
 			}
 
 			$match_id   = $request['id'];
-			$status     = get_post_meta( $request['tournament_id'], 'stb_status', true );
-			$match_data = get_post_meta( $request['tournament_id'], 'stb_match_data', true );
+			$status     = get_post_meta( $request['tournament_id'], 'tm_status', true );
+			$match_data = get_post_meta( $request['tournament_id'], 'tm_match_data', true );
 
 			if ( 'open' === $status ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has not started.', 'simple-tournament-brackets' ), array( 'status' => 409 ) );
+				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has not started.', 'turnamentmanager' ), array( 'status' => 409 ) );
 			} elseif ( 'finished' === $status ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has finished.', 'simple-tournament-brackets' ), array( 'status' => 409 ) );
+				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has finished.', 'turnamentmanager' ), array( 'status' => 409 ) );
 			} elseif ( 'in_progress' === $status ) {
 				$competitors = $match_data['competitors'];
 				$matches     = $match_data['matches'];
@@ -294,12 +294,12 @@ if ( ! class_exists( 'Initialize' ) ) {
 					&& ( $match_id === $matches[ $match_id ]['id'] )
 				)
 				) {
-					return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed match data for tournament.', 'simple-tournament-brackets' ), array( 'status' => 422 ) );
+					return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed match data for tournament.', 'turnamentmanager' ), array( 'status' => 422 ) );
 				}
 
 				$first_round_matches = count( $competitors ) / 2;
 				if ( $match_id < $first_round_matches ) {
-					return new \WP_Error( 'rest_custom_error', esc_html__( 'You may not clear a first round match.', 'simple-tournament-brackets' ), array( 'status' => 409 ) );
+					return new \WP_Error( 'rest_custom_error', esc_html__( 'You may not clear a first round match.', 'turnamentmanager' ), array( 'status' => 409 ) );
 				}
 
 				$matches[ $match_id ] = array(
@@ -310,14 +310,14 @@ if ( ! class_exists( 'Initialize' ) ) {
 
 				$match_data['matches'] = $matches;
 
-				update_post_meta( $request['tournament_id'], 'stb_match_data', $match_data );
+				update_post_meta( $request['tournament_id'], 'tm_match_data', $match_data );
 
 				// If the match cleared is preceded by a bye, then we need to progress the bye.
 				$this->auto_progress_byes( $request['tournament_id'] );
 
 				return rest_ensure_response( $matches );
 			} else {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid tournament status.', 'simple-tournament-brackets' ), array( 'status' => 422 ) );
+				return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid tournament status.', 'turnamentmanager' ), array( 'status' => 422 ) );
 			}
 		}
 
@@ -331,19 +331,19 @@ if ( ! class_exists( 'Initialize' ) ) {
 		 */
 		public function update_match( \WP_REST_Request $request ) {
 			if ( false === get_post_status( $request['tournament_id'] ) ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'Tournament does not exist.', 'simple-tournament-brackets' ), array( 'status' => 404 ) );
+				return new \WP_Error( 'rest_custom_error', esc_html__( 'Tournament does not exist.', 'turnamentmanager' ), array( 'status' => 404 ) );
 			}
 
 			$match_id   = $request['id'];
 			$winner_id  = $request['winner_id'];
 			$result     = isset( $request['result'] ) ? sanitize_text_field( $request['result'] ) : '';
-			$status     = get_post_meta( $request['tournament_id'], 'stb_status', true );
-			$match_data = get_post_meta( $request['tournament_id'], 'stb_match_data', true );
+			$status     = get_post_meta( $request['tournament_id'], 'tm_status', true );
+			$match_data = get_post_meta( $request['tournament_id'], 'tm_match_data', true );
 
 			if ( 'open' === $status ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has not started.', 'simple-tournament-brackets' ), array( 'status' => 409 ) );
+				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has not started.', 'turnamentmanager' ), array( 'status' => 409 ) );
 			} elseif ( 'finished' === $status ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has finished.', 'simple-tournament-brackets' ), array( 'status' => 409 ) );
+				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has finished.', 'turnamentmanager' ), array( 'status' => 409 ) );
 			} elseif ( 'in_progress' === $status ) {
 				$competitors = $match_data['competitors'];
 				$matches     = $match_data['matches'];
@@ -359,9 +359,9 @@ if ( ! class_exists( 'Initialize' ) ) {
 				)
 				) {
 					if ( $winner_id < count( $competitors ) ) {
-						return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed competitor data for the tournament.', 'simple-tournament-brackets' ), array( 'status' => 422 ) );
+						return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed competitor data for the tournament.', 'turnamentmanager' ), array( 'status' => 422 ) );
 					} else {
-						return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid winner id for the tournament match.', 'simple-tournament-brackets' ), array( 'status' => 409 ) );
+						return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid winner id for the tournament match.', 'turnamentmanager' ), array( 'status' => 409 ) );
 					}
 				}
 
@@ -374,7 +374,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 					&& ( $match_id === $matches[ $match_id ]['id'] )
 				)
 				) {
-					return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed match data for tournament.', 'simple-tournament-brackets' ), array( 'status' => 422 ) );
+					return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed match data for tournament.', 'turnamentmanager' ), array( 'status' => 422 ) );
 				}
 
 				if ( ! in_array(
@@ -385,10 +385,10 @@ if ( ! class_exists( 'Initialize' ) ) {
 					),
 					true
 				) ) {
-					return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid winner id for the match.', 'simple-tournament-brackets' ), array( 'status' => 409 ) );
+					return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid winner id for the match.', 'turnamentmanager' ), array( 'status' => 409 ) );
 				}
 
-				$next_spots    = stb_calculate_next_spots( count( $competitors ) );
+				$next_spots    = tm_calculate_next_spots( count( $competitors ) );
 				$next_match_id = $next_spots[ $match_id ];
 				$side          = ( $match_id % 2 ) ? 'two_id' : 'one_id';
 
@@ -418,16 +418,16 @@ if ( ! class_exists( 'Initialize' ) ) {
 
 				$match_data['matches'] = $matches;
 
-				update_post_meta( $request['tournament_id'], 'stb_match_data', $match_data );
+				update_post_meta( $request['tournament_id'], 'tm_match_data', $match_data );
 
 				return rest_ensure_response( $matches );
 			} else {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid tournament status.', 'simple-tournament-brackets' ), array( 'status' => 422 ) );
+				return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid tournament status.', 'turnamentmanager' ), array( 'status' => 422 ) );
 			}
 		}
 
 		/**
-		 * Saves custom meta for the `stb-tournament` custom post type. This fires for the editor and REST.
+		 * Saves custom meta for the `tm-tournament` custom post type. This fires for the editor and REST.
 		 *
 		 * @param integer $post_id The post id.
 		 *
@@ -436,36 +436,36 @@ if ( ! class_exists( 'Initialize' ) ) {
 		public function save_custom_meta( $post_id ) {
 
 			// Verify default status always.
-			if ( 0 === strlen( get_post_meta( $post_id, 'stb_status', true ) ) ) {
-				update_post_meta( $post_id, 'stb_status', 'open' );
+			if ( 0 === strlen( get_post_meta( $post_id, 'tm_status', true ) ) ) {
+				update_post_meta( $post_id, 'tm_status', 'open' );
 			}
 
 			// Checks save status.
 			$is_auto_save   = wp_is_post_autosave( $post_id );
 			$is_revision    = wp_is_post_revision( $post_id );
-			$is_valid_nonce = ( isset( $_REQUEST['stb_competitors_nonce'] ) && wp_verify_nonce( sanitize_key( $_REQUEST['stb_competitors_nonce'] ), 'stb_save_competitors_data' ) ) ? true : false;
+			$is_valid_nonce = ( isset( $_REQUEST['tm_competitors_nonce'] ) && wp_verify_nonce( sanitize_key( $_REQUEST['tm_competitors_nonce'] ), 'tm_save_competitors_data' ) ) ? true : false;
 
 			// Exits script depending on save status.
 			if ( $is_auto_save || $is_revision || ! $is_valid_nonce ) {
 				return;
 			}
 
-			if ( isset( $_REQUEST['stb_competitors'] ) ) {
-				update_post_meta( $post_id, 'stb_competitors', sanitize_textarea_field( wp_unslash( $_REQUEST['stb_competitors'] ) ) );
+			if ( isset( $_REQUEST['tm_competitors'] ) ) {
+				update_post_meta( $post_id, 'tm_competitors', sanitize_textarea_field( wp_unslash( $_REQUEST['tm_competitors'] ) ) );
 			}
 
-			if ( isset( $_REQUEST['stb_status'] ) ) {
-				$stb_status = sanitize_text_field( wp_unslash( $_REQUEST['stb_competitors'] ) );
-				$stb_status = in_array(
-					$stb_status,
+			if ( isset( $_REQUEST['tm_status'] ) ) {
+				$tm_status = sanitize_text_field( wp_unslash( $_REQUEST['tm_competitors'] ) );
+				$tm_status = in_array(
+					$tm_status,
 					array(
 						'open',
 						'in_progress',
 						'finished',
 					),
 					true
-				) ? $stb_status : 'open';
-				update_post_meta( $post_id, 'stb_status', $stb_status );
+				) ? $tm_status : 'open';
+				update_post_meta( $post_id, 'tm_status', $tm_status );
 			}
 		}
 
@@ -492,7 +492,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 
 			// Verify there were no blank lines (this is invalid data).
 			if ( count( $lines ) !== count( $competitors ) ) {
-				return __( 'Enter one competitor per line without any blank lines.', 'simple-tournament-brackets' );
+				return __( 'Enter one competitor per line without any blank lines.', 'turnamentmanager' );
 			}
 
 			$validations = array(
@@ -500,7 +500,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 				new Unique_Competitors( $competitors ),
 			);
 
-			$validations = apply_filters( 'stb_competitors_validations', $validations );
+			$validations = apply_filters( 'tm_competitors_validations', $validations );
 
 			foreach ( $validations as $validation ) {
 				if ( $validation instanceof Validation ) {
@@ -508,7 +508,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 						return $validation->failure_message();
 					}
 				} else {
-					return __( 'Given validation rule is not instance of SimpleTournamentBrackets\Validation.', 'simple-tournament-brackets' );
+					return __( 'Given validation rule is not instance of TurnamentManager\Validation.', 'turnamentmanager' );
 				}
 			}
 
@@ -596,12 +596,12 @@ if ( ! class_exists( 'Initialize' ) ) {
 
 			check_admin_referer( 'start-tournament_' . $id );
 
-			if ( ! current_user_can( 'manage_stb' ) ) {
-				wp_die( esc_html__( 'You do not have permission to start tournaments.', 'simple-tournament-brackets' ), 403 );
+			if ( ! current_user_can( 'manage_tm' ) ) {
+				wp_die( esc_html__( 'You do not have permission to start tournaments.', 'turnamentmanager' ), 403 );
 			}
 
 			if ( ! $id ) {
-				wp_safe_redirect( admin_url( 'edit.php?post_type=stb-tournament' ) );
+				wp_safe_redirect( admin_url( 'edit.php?post_type=tm-tournament' ) );
 				exit;
 			}
 
@@ -612,20 +612,20 @@ if ( ! class_exists( 'Initialize' ) ) {
 			if ( true === $is_valid_or_error ) {
 				$match_data = $this->get_match_data( $competitors, $seeding );
 
-				update_post_meta( $id, 'stb_status', 'in_progress' );
-				update_post_meta( $id, 'stb_competitors', $competitors_text );
-				update_post_meta( $id, 'stb_match_data', $match_data );
+				update_post_meta( $id, 'tm_status', 'in_progress' );
+				update_post_meta( $id, 'tm_competitors', $competitors_text );
+				update_post_meta( $id, 'tm_match_data', $match_data );
 
 				$this->auto_progress_byes( $id );
 			} else {
-				update_post_meta( $id, 'stb_competitors', $competitors_text );
+				update_post_meta( $id, 'tm_competitors', $competitors_text );
 				$user_id = get_current_user_id();
-				set_transient( "stb_start_tournament_{$id}_{$user_id}", $is_valid_or_error, 45 );
+				set_transient( "tm_start_tournament_{$id}_{$user_id}", $is_valid_or_error, 45 );
 				wp_safe_redirect( admin_url( 'admin.php?page=seed_tournament&id=' . $id . '&_wpnonce=' . wp_create_nonce( 'seed-tournament_' . $id ) ) );
 				exit;
 			}
 
-			wp_safe_redirect( admin_url( 'edit.php?post_type=stb-tournament' ) );
+			wp_safe_redirect( admin_url( 'edit.php?post_type=tm-tournament' ) );
 			exit;
 		}
 
@@ -637,7 +637,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 		 * @param int $tournament_id Id of the tournament to process.
 		 */
 		public function auto_progress_byes( $tournament_id ) {
-			$match_data    = get_post_meta( $tournament_id, 'stb_match_data', true );
+			$match_data    = get_post_meta( $tournament_id, 'tm_match_data', true );
 			$next_spots    = null;
 			$should_update = false;
 
@@ -654,7 +654,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 					) && 'tournament_bye' === $match['status']
 					) {
 						if ( is_null( $next_spots ) ) {
-							$next_spots = stb_calculate_next_spots( count( $match_data['competitors'] ) );
+							$next_spots = tm_calculate_next_spots( count( $match_data['competitors'] ) );
 						}
 
 						$match_id      = $match['id'];
@@ -681,7 +681,7 @@ if ( ! class_exists( 'Initialize' ) ) {
 					}
 				}
 				if ( $should_update ) {
-					update_post_meta( $tournament_id, 'stb_match_data', $match_data );
+					update_post_meta( $tournament_id, 'tm_match_data', $match_data );
 				}
 			}
 		}
@@ -696,16 +696,16 @@ if ( ! class_exists( 'Initialize' ) ) {
 
 			check_admin_referer( 'reset-tournament_' . $id );
 
-			if ( ! current_user_can( 'manage_stb' ) ) {
-				wp_die( esc_html__( 'You do not have permission to reset tournaments.', 'simple-tournament-brackets' ), 403 );
+			if ( ! current_user_can( 'manage_tm' ) ) {
+				wp_die( esc_html__( 'You do not have permission to reset tournaments.', 'turnamentmanager' ), 403 );
 			}
 
 			if ( 0 < $id ) {
-				update_post_meta( $id, 'stb_status', 'open' );
-				update_post_meta( $id, 'stb_match_data', '' );
+				update_post_meta( $id, 'tm_status', 'open' );
+				update_post_meta( $id, 'tm_match_data', '' );
 			}
 
-			wp_safe_redirect( admin_url( 'edit.php?post_type=stb-tournament' ) );
+			wp_safe_redirect( admin_url( 'edit.php?post_type=tm-tournament' ) );
 			exit;
 		}
 
@@ -719,15 +719,15 @@ if ( ! class_exists( 'Initialize' ) ) {
 
 			check_admin_referer( 'finish-tournament_' . $id );
 
-			if ( ! current_user_can( 'manage_stb' ) ) {
-				wp_die( esc_html__( 'You do not have permission to finish tournaments.', 'simple-tournament-brackets' ), 403 );
+			if ( ! current_user_can( 'manage_tm' ) ) {
+				wp_die( esc_html__( 'You do not have permission to finish tournaments.', 'turnamentmanager' ), 403 );
 			}
 
 			if ( 0 < $id ) {
-				update_post_meta( $id, 'stb_status', 'finished' );
+				update_post_meta( $id, 'tm_status', 'finished' );
 			}
 
-			wp_safe_redirect( admin_url( 'edit.php?post_type=stb-tournament' ) );
+			wp_safe_redirect( admin_url( 'edit.php?post_type=tm-tournament' ) );
 			exit;
 		}
 

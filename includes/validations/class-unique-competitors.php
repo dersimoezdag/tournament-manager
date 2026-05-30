@@ -2,13 +2,13 @@
 /**
  * Defines the validation for a unique collection of competitors.
  *
- * @link       https://www.tournamatch.com
+ * @link       https://github.com/dersimoezdag/tournament-manager
  * @since      1.2.0
  *
  * @package    TurnamentManager
  */
 
-namespace SimpleTournamentBrackets\Validations;
+namespace TurnamentManager\Validations;
 
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  * @since      1.2.0
  *
  * @package    TurnamentManager
- * @author     Tournamatch <support@tournamatch.com>
+ * @author     TurnamentManager
  */
 class Unique_Competitors implements Validation {
 
@@ -89,7 +89,7 @@ class Unique_Competitors implements Validation {
 				'Competitors must be unique. The following competitor appears more than once: %s',
 				'Competitors must be unique. The following competitors appear more than once: %s',
 				count( $this->repeated ),
-				'simple-tournament-brackets'
+				'turnamentmanager'
 			),
 			implode( ', ', $this->repeated )
 		);
