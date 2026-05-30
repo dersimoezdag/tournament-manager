@@ -468,6 +468,8 @@ if ( ! class_exists( 'Admin' ) ) {
 					data-progress-label="<?php esc_attr_e( 'Tournament progress', 'turnamentmanager' ); ?>"
 					data-start-label="<?php esc_attr_e( 'Start', 'turnamentmanager' ); ?>"
 					data-teams-label="<?php esc_attr_e( 'Teams', 'turnamentmanager' ); ?>"
+					data-warning-label="<?php esc_attr_e( 'Warning', 'turnamentmanager' ); ?>"
+					data-too-few-teams="<?php esc_attr_e( 'The next round needs at least %1$s teams, but only %2$s would be available.', 'turnamentmanager' ); ?>"
 					data-no-teams="<?php esc_attr_e( 'Add teams to see the round preview.', 'turnamentmanager' ); ?>">
 				</div>
 				<script type="text/html" class="tm-round-template">

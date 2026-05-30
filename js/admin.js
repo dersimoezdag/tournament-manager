@@ -375,8 +375,11 @@
 					var progressLabel;
 					var startLabel;
 					var teamsLabel;
+					var warningLabel;
+					var tooFewTeamsTemplate;
 					var progressSteps;
 					var renderedRounds;
+					var warnings;
 					var html;
 
 					if ( ! preview ) {
@@ -394,8 +397,11 @@
 					progressLabel = preview.dataset.progressLabel || 'Tournament progress';
 					startLabel = preview.dataset.startLabel || 'Start';
 					teamsLabel = preview.dataset.teamsLabel || 'Teams';
+					warningLabel = preview.dataset.warningLabel || 'Warning';
+					tooFewTeamsTemplate = preview.dataset.tooFewTeams || 'The next round needs at least %1$s teams, but only %2$s would be available.';
 					progressSteps = [ { label: startLabel, count: teams.length } ];
 					renderedRounds = [];
+					warnings = [];
 
 					if ( ! teams.length ) {
 						preview.innerHTML = '<div class="tm-round-preview-empty">' + escapeHtml( preview.dataset.noTeams || '' ) + '</div>';
@@ -407,6 +413,8 @@
 						var remainingCount;
 						var advances;
 						var canConnect;
+						var nextRound;
+						var nextMinimum;
 
 						if ( 'round_robin' === round.type ) {
 							pairings = roundRobinPairings( activeTeams );
@@ -432,6 +440,19 @@
 						canConnect = advances && roundIndex < rounds.length - 1 && pairings.matches.length > 0;
 						progressSteps.push( { label: round.label, count: remainingCount } );
 
+						nextRound = rounds[ roundIndex + 1 ];
+						if ( nextRound ) {
+							nextMinimum = 'knockout' === nextRound.type ? 4 : 2;
+
+							if ( remainingCount < nextMinimum ) {
+								warnings.push(
+									tooFewTeamsTemplate
+										.replace( '%1$s', nextMinimum )
+										.replace( '%2$s', remainingCount )
+								);
+							}
+						}
+
 						renderedRounds.push( {
 							round: round,
 							pairings: pairings,
@@ -447,7 +468,19 @@
 						html += '<span><em>' + escapeHtml( step.label ) + '</em><b>' + step.count + ' ' + escapeHtml( teamsLabel ) + '</b></span>';
 					} );
 
-					html += '</div></div><div class="tm-round-preview-board">';
+					html += '</div></div>';
+
+					if ( warnings.length ) {
+						html += '<div class="tm-round-preview-warnings">';
+						html += '<strong>' + escapeHtml( warningLabel ) + '</strong>';
+						html += '<ul>';
+						warnings.forEach( function ( warning ) {
+							html += '<li>' + escapeHtml( warning ) + '</li>';
+						} );
+						html += '</ul></div>';
+					}
+
+					html += '<div class="tm-round-preview-board">';
 
 					renderedRounds.forEach( function ( rendered, renderedIndex ) {
 						var columnClass = '';

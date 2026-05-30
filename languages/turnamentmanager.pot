@@ -604,6 +604,14 @@ msgstr ""
 msgid "Tournament progress"
 msgstr ""
 
+#: includes/classes/class-admin.php:468
+msgid "Warning"
+msgstr ""
+
+#: includes/classes/class-admin.php:469
+msgid "The next round needs at least %1$s teams, but only %2$s would be available."
+msgstr ""
+
 #: includes/classes/class-admin.php:464
 msgid "Round Name"
 msgstr ""
