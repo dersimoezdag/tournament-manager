@@ -587,6 +587,18 @@ msgstr "Info zu Rundenarten:"
 msgid "Add Round"
 msgstr "Runde hinzufügen"
 
+#: includes/classes/class-admin.php:462
+msgid "Preview"
+msgstr "Vorschau"
+
+#: includes/classes/class-admin.php:463
+msgid "Teams after this round"
+msgstr "Teams nach dieser Runde"
+
+#: includes/classes/class-admin.php:466
+msgid "Add teams to see the round preview."
+msgstr "Fügen Sie Teams hinzu, um die Rundenvorschau zu sehen."
+
 #: includes/classes/class-admin.php:464
 msgid "Round Name"
 msgstr "Rundenname"

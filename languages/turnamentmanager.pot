@@ -588,6 +588,18 @@ msgstr ""
 msgid "Add Round"
 msgstr ""
 
+#: includes/classes/class-admin.php:462
+msgid "Preview"
+msgstr ""
+
+#: includes/classes/class-admin.php:463
+msgid "Teams after this round"
+msgstr ""
+
+#: includes/classes/class-admin.php:466
+msgid "Add teams to see the round preview."
+msgstr ""
+
 #: includes/classes/class-admin.php:464
 msgid "Round Name"
 msgstr ""

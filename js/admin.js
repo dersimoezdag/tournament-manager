@@ -175,6 +175,8 @@
 					if ( legacyCompetitorsInput ) {
 						legacyCompetitorsInput.value = names.join( '\n' );
 					}
+
+					document.dispatchEvent( new CustomEvent( 'tmTeamsChanged' ) );
 				}
 
 				builder.addEventListener( 'input', function ( event ) {
@@ -225,6 +227,214 @@
 				var list = config.querySelector( '.tm-round-config-list' );
 				var template = config.querySelector( '.tm-round-template' );
 				var addButton = config.querySelector( '.tm-add-round' );
+				var preview = config.querySelector( '.tm-round-preview' );
+
+				function getTeams() {
+					var teams = [];
+					var competitorsInput;
+
+					Array.prototype.forEach.call(
+						document.querySelectorAll( '.tm-team-name' ),
+						function ( input ) {
+							var name = input.value.trim();
+
+							if ( name ) {
+								teams.push( name );
+							}
+						}
+					);
+
+					if ( teams.length ) {
+						return teams;
+					}
+
+					competitorsInput = document.querySelector( '.tm-competitors-input, .tm-legacy-competitors-input' );
+					if ( competitorsInput ) {
+						teams = competitorsInput.value.split( /\r?\n/ ).map( function ( name ) {
+							return name.trim();
+						} ).filter( Boolean );
+					}
+
+					return teams;
+				}
+
+				function getRounds() {
+					return Array.prototype.map.call(
+						config.querySelectorAll( '.tm-round-config-row' ),
+						function ( row, index ) {
+							var labelInput = row.querySelector( 'input[name^="round_labels"]' );
+							var typeSelect = row.querySelector( 'select[name^="round_types"]' );
+
+							return {
+								label: labelInput && labelInput.value.trim() ? labelInput.value.trim() : ( labelInput && labelInput.placeholder ? labelInput.placeholder : 'Round ' + ( index + 1 ) ),
+								type: typeSelect ? typeSelect.value : 'single_match',
+								typeLabel: typeSelect && typeSelect.selectedOptions.length ? typeSelect.selectedOptions[0].textContent : '',
+							};
+						}
+					);
+				}
+
+				function rotatingPairings( teams, roundIndex ) {
+					var participants = teams.slice();
+					var pairings = { matches: [], bye: null };
+					var slotCount;
+					var rotationCount;
+					var offset;
+					var fixed;
+					var rotating;
+					var positions;
+					var i;
+					var spot;
+					var one;
+					var two;
+
+					if ( participants.length % 2 ) {
+						participants.push( null );
+					}
+
+					slotCount = participants.length;
+					if ( slotCount < 2 ) {
+						return pairings;
+					}
+
+					rotationCount = slotCount - 1;
+					offset = rotationCount > 0 ? roundIndex % rotationCount : 0;
+					fixed = participants[0];
+					rotating = participants.slice( 1 );
+
+					for ( i = 0; i < offset; i++ ) {
+						rotating.unshift( rotating.pop() );
+					}
+
+					positions = [ fixed ].concat( rotating );
+
+					for ( spot = 0; spot < slotCount / 2; spot++ ) {
+						one = positions[ spot ];
+						two = positions[ slotCount - 1 - spot ];
+
+						if ( null === one || null === two ) {
+							pairings.bye = null === one ? two : one;
+						} else {
+							pairings.matches.push( [ one, two ] );
+						}
+					}
+
+					return pairings;
+				}
+
+				function sequentialPairings( teams ) {
+					var pairings = { matches: [], bye: null };
+					var index;
+
+					for ( index = 0; index < Math.floor( teams.length / 2 ); index++ ) {
+						pairings.matches.push( [ teams[ index * 2 ], teams[ ( index * 2 ) + 1 ] ] );
+					}
+
+					if ( teams.length % 2 ) {
+						pairings.bye = teams[ teams.length - 1 ];
+					}
+
+					return pairings;
+				}
+
+				function roundRobinPairings( teams ) {
+					var pairings = { matches: [], bye: null };
+					var one;
+					var two;
+
+					for ( one = 0; one < teams.length; one++ ) {
+						for ( two = one + 1; two < teams.length; two++ ) {
+							pairings.matches.push( [ teams[ one ], teams[ two ] ] );
+						}
+					}
+
+					return pairings;
+				}
+
+				function escapeHtml( value ) {
+					return String( value ).replace( /[&<>"']/g, function ( character ) {
+						return {
+							'&': '&amp;',
+							'<': '&lt;',
+							'>': '&gt;',
+							'"': '&quot;',
+							"'": '&#039;',
+						}[ character ];
+					} );
+				}
+
+				function renderPreview() {
+					var teams;
+					var rounds;
+					var activeTeams;
+					var title;
+					var teamsAfterLabel;
+					var matchLabel;
+					var byeLabel;
+					var winnerLabel;
+					var html;
+
+					if ( ! preview ) {
+						return;
+					}
+
+					teams = getTeams();
+					rounds = getRounds();
+					activeTeams = teams.slice();
+					title = preview.dataset.previewTitle || 'Preview';
+					teamsAfterLabel = preview.dataset.teamsAfter || 'Teams after this round';
+					matchLabel = preview.dataset.matchLabel || 'Match';
+					byeLabel = preview.dataset.byeLabel || 'Bye';
+					winnerLabel = preview.dataset.winnerLabel || 'Winner';
+
+					if ( ! teams.length ) {
+						preview.innerHTML = '<div class="tm-round-preview-empty">' + escapeHtml( preview.dataset.noTeams || '' ) + '</div>';
+						return;
+					}
+
+					html = '<h3>' + escapeHtml( title ) + '</h3><div class="tm-round-preview-board">';
+
+					rounds.forEach( function ( round, roundIndex ) {
+						var pairings;
+						var remainingCount;
+
+						if ( 'round_robin' === round.type ) {
+							pairings = roundRobinPairings( activeTeams );
+							remainingCount = activeTeams.length;
+						} else if ( 'swiss' === round.type || 'league_round' === round.type ) {
+							pairings = rotatingPairings( activeTeams, roundIndex );
+							remainingCount = activeTeams.length;
+						} else {
+							pairings = sequentialPairings( activeTeams );
+							remainingCount = 'single_match' === round.type ? Math.max( 1, activeTeams.length - pairings.matches.length ) : Math.max( 1, Math.ceil( activeTeams.length / 2 ) );
+							activeTeams = pairings.matches.map( function ( pairing, matchIndex ) {
+								return winnerLabel + ' ' + ( matchIndex + 1 );
+							} );
+
+							if ( pairings.bye ) {
+								activeTeams.push( pairings.bye );
+							}
+						}
+
+						html += '<section class="tm-round-preview-column">';
+						html += '<div class="tm-round-preview-head"><strong>' + escapeHtml( round.label ) + '</strong><span>' + escapeHtml( round.typeLabel ) + '</span></div>';
+						html += '<div class="tm-round-preview-count">' + escapeHtml( teamsAfterLabel ) + ': <strong>' + remainingCount + '</strong></div>';
+						html += '<div class="tm-round-preview-matches">';
+
+						pairings.matches.forEach( function ( pairing, matchIndex ) {
+							html += '<article class="tm-round-preview-match"><em>' + escapeHtml( matchLabel ) + ' ' + ( matchIndex + 1 ) + '</em><span>' + escapeHtml( pairing[0] ) + '</span><span>' + escapeHtml( pairing[1] ) + '</span></article>';
+						} );
+
+						if ( pairings.bye ) {
+							html += '<article class="tm-round-preview-match is-bye"><em>' + escapeHtml( byeLabel ) + '</em><span>' + escapeHtml( pairings.bye ) + '</span></article>';
+						}
+
+						html += '</div></section>';
+					} );
+
+					html += '</div>';
+					preview.innerHTML = html;
+				}
 
 				config.addEventListener( 'click', function ( event ) {
 					var removeButton = event.target.closest( '.tm-remove-round' );
@@ -235,7 +445,11 @@
 
 					event.preventDefault();
 					removeButton.closest( '.tm-round-config-row' ).remove();
+					renderPreview();
 				} );
+
+				config.addEventListener( 'input', renderPreview );
+				config.addEventListener( 'change', renderPreview );
 
 				if ( addButton && template ) {
 					addButton.addEventListener( 'click', function ( event ) {
@@ -247,8 +461,18 @@
 						config.dataset.nextIndex = index + 1;
 						container.innerHTML = html.trim();
 						list.appendChild( container.firstElementChild );
+						renderPreview();
 					} );
 				}
+
+				document.addEventListener( 'input', function ( event ) {
+					if ( event.target.classList.contains( 'tm-team-name' ) || event.target.classList.contains( 'tm-competitors-input' ) || event.target.classList.contains( 'tm-legacy-competitors-input' ) ) {
+						renderPreview();
+					}
+				} );
+				document.addEventListener( 'tmTeamsChanged', renderPreview );
+
+				renderPreview();
 			}
 		);
 	}

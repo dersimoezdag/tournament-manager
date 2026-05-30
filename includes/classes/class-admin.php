@@ -458,6 +458,15 @@ if ( ! class_exists( 'Admin' ) ) {
 						<?php endforeach; ?>
 					</ul>
 				</div>
+				<div
+					class="tm-round-preview"
+					data-preview-title="<?php esc_attr_e( 'Preview', 'turnamentmanager' ); ?>"
+					data-teams-after="<?php esc_attr_e( 'Teams after this round', 'turnamentmanager' ); ?>"
+					data-match-label="<?php esc_attr_e( 'Match', 'turnamentmanager' ); ?>"
+					data-bye-label="<?php esc_attr_e( 'Bye', 'turnamentmanager' ); ?>"
+					data-winner-label="<?php esc_attr_e( 'Winner', 'turnamentmanager' ); ?>"
+					data-no-teams="<?php esc_attr_e( 'Add teams to see the round preview.', 'turnamentmanager' ); ?>">
+				</div>
 				<script type="text/html" class="tm-round-template">
 					<?php
 					$this->render_round_config_row(

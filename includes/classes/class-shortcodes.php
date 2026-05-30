@@ -358,8 +358,9 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				for ( $spot = 0; $spot < $current_round_matches; $spot++ ) {
 					$next_match_id = (int) ( $match_count + $current_round_matches + floor( $spot / 2 ) );
 
-					$matches[ $match_id ]['round'] = $round + 1;
-					$matches[ $match_id ]['match'] = $match_id + 1;
+					$matches[ $match_id ]['round']        = sprintf( __( 'Round %d', 'turnamentmanager' ), $round + 1 );
+					$matches[ $match_id ]['round_number'] = $round + 1;
+					$matches[ $match_id ]['match']        = $match_id + 1;
 
 					if ( isset( $matches[ $match_id ] ) ) {
 						$match_side = ( $spot & 1 ) ? 'two_id' : 'one_id';
@@ -419,78 +420,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 
 			$this->enqueue_frontend_style();
 
-			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] ) {
-				return $this->render_round_config_match_cards( $attributes['tournament_id'], $matches, $competitors );
-			}
-
-			$table_headings = array(
-				'round'       => __( 'Round', 'turnamentmanager' ),
-				'match'       => __( 'Match', 'turnamentmanager' ),
-				'competitors' => __( 'Competitors', 'turnamentmanager' ),
-				'result'      => __( 'Result', 'turnamentmanager' ),
-			);
-
-			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] ) {
-				$table_headings = array_insert(
-					$table_headings,
-					2,
-					array(
-						'match_type_label' => __( 'Match Type', 'turnamentmanager' ),
-					)
-				);
-			}
-
-			/**
-			 * Filters the collection of match list table headings.
-			 *
-			 * @since 1.2
-			 *
-			 * @param array $table_headings An associative array of table headings. The array key indicates the match
-			 * field to render in the table body, and the array value is the text displayed in the table heading.
-			 * @param array $attributes Array of attributes given in this shortcode.
-			 */
-			$table_headings = apply_filters( 'turnamentmanager_match_list_table_headings', $table_headings, $attributes );
-
-			if ( is_null( $table_headings ) || 0 === count( $table_headings ) ) {
-				return '';
-			}
-
-			$html  = sprintf( '<figure class="wp-block-table"><table id="turnamentmanager-match-list-%d" class="turnamentmanager-match-list" data-tournament-id="%d">', $attributes['tournament_id'], $attributes['tournament_id'] );
-			$html .= '<tr class="turnamentmanager-match-list-table-header">';
-
-			foreach ( $table_headings as $id => $title ) {
-				$html .= '<th class="turnamentmanager-match-list-table-header-' . esc_html( $id ) . '">' . esc_html( $title ) . '</th>';
-			}
-
-			$html .= '</tr>';
-			$html .= '<tbody class="turnamentmanager-match-list-table-body">';
-
-			foreach ( $matches as $match ) {
-				$html .= '<tr class="turnamentmanager-match-list-table-row">';
-				foreach ( array_keys( $table_headings ) as $field ) {
-					$html .= '<td class="turnamentmanager-match-list-table-row-' . esc_html( $field ) . '">';
-					if ( isset( $match[ $field ] ) ) {
-
-						/**
-						 * Filters the content of the cell displayed in the match list table.
-						 *
-						 * @since 1.2
-						 *
-						 * @param string $content Content to render.
-						 */
-						$content = apply_filters( 'turnamentmanager_match_list_table_row_' . $field, $match[ $field ] );
-
-						$html .= wp_kses_post( $content );
-					}
-					$html .= '</td>';
-				}
-				$html .= '</tr>';
-			}
-
-			$html .= '</tbody>';
-			$html .= '</table></figure>';
-
-			return $html;
+			return $this->render_round_config_match_cards( $attributes['tournament_id'], $matches, $competitors );
 		}
 
 		/**
