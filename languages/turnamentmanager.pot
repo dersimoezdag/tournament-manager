@@ -329,52 +329,8 @@ msgstr ""
 msgid "Tournament updated."
 msgstr ""
 
-#: includes/classes/class-initialize.php:197, includes/classes/class-initialize.php:228
-msgid "Id for the match."
-msgstr ""
-
-#: includes/classes/class-initialize.php:202, includes/classes/class-initialize.php:233
-msgid "Tournament Id for the match."
-msgstr ""
-
-#: includes/classes/class-initialize.php:207
-msgid "Winner id for the match."
-msgstr ""
-
-#: includes/classes/class-initialize.php:268, includes/classes/class-initialize.php:329
-msgid "Tournament does not exist."
-msgstr ""
-
-#: includes/classes/class-initialize.php:315, includes/classes/class-initialize.php:412
-msgid "Invalid tournament status."
-msgstr ""
-
-#: includes/classes/class-initialize.php:292, includes/classes/class-initialize.php:371
-msgid "The post type has malformed match data for tournament."
-msgstr ""
-
-#: includes/classes/class-initialize.php:297
-msgid "You may not clear a first round match."
-msgstr ""
-
-#: includes/classes/class-initialize.php:278, includes/classes/class-initialize.php:340
-msgid "The tournament has finished."
-msgstr ""
-
 #: includes/classes/class-initialize.php:276, includes/classes/class-initialize.php:338, includes/classes/class-shortcodes.php:61, includes/classes/class-shortcodes.php:137
 msgid "The tournament has not started."
-msgstr ""
-
-#: includes/classes/class-initialize.php:358
-msgid "Invalid winner id for the tournament match."
-msgstr ""
-
-#: includes/classes/class-initialize.php:356
-msgid "The post type has malformed competitor data for the tournament."
-msgstr ""
-
-#: includes/classes/class-initialize.php:382
-msgid "Invalid winner id for the match."
 msgstr ""
 
 #: includes/classes/class-initialize.php:482
@@ -433,44 +389,12 @@ msgstr ""
 msgid "Winner"
 msgstr ""
 
-#: includes/classes/class-shortcodes.php:83
-msgid "An error occurred."
-msgstr ""
-
-#: includes/classes/class-shortcodes.php:85
-msgid "Clear"
-msgstr ""
-
-#: includes/classes/class-shortcodes.php:86
-msgid "Advance {NAME}"
-msgstr ""
-
-#: includes/classes/class-shortcodes.php:109
-msgid "Loading brackets..."
-msgstr ""
-
 #: includes/classes/class-shortcodes.php:194, includes/classes/class-shortcodes.php:191
 msgid "Match competitors not yet decided"
 msgstr ""
 
-#: includes/classes/class-shortcodes.php:189, includes/classes/class-shortcodes.php:186
-msgid "%1$s opponent not yet decided"
-msgstr ""
-
 #: includes/classes/class-shortcodes.php:183
 msgid "%1$s vs %2$s"
-msgstr ""
-
-#: includes/classes/class-shortcodes.php:179
-msgid "%1$s advanced"
-msgstr ""
-
-#: includes/classes/class-shortcodes.php:176
-msgid "%1$s lost to %2$s"
-msgstr ""
-
-#: includes/classes/class-shortcodes.php:173
-msgid "%1$s defeated %2$s"
 msgstr ""
 
 #: includes/classes/class-shortcodes.php:226
@@ -481,20 +405,12 @@ msgstr ""
 msgid "Match"
 msgstr ""
 
-#: includes/validations/class-competitor-count.php:67
-msgid "The total number of competitors must be greater than or equal to 4 and less than or equal to 256."
-msgstr ""
-
 #. translators: A comma separated list of names.
 #: includes/validations/class-unique-competitors.php:88
 msgid "Competitors must be unique. The following competitor appears more than once: %s"
 msgid_plural "Competitors must be unique. The following competitors appear more than once: %s"
 msgstr[0] ""
 msgstr[1] ""
-
-#: includes/classes/class-initialize.php:212
-msgid "Optional result for the match."
-msgstr ""
 
 #: includes/classes/class-admin.php:209, includes/classes/class-admin.php:210, includes/classes/class-admin.php:1211
 msgid "Manage Results"

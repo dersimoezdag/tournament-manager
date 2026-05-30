@@ -260,7 +260,7 @@ if ( ! class_exists( 'Admin' ) ) {
 		}
 
 		/**
-		 * Gets editable team data for a tournament from match data, saved team data, or legacy competitor text.
+		 * Gets editable team data for a tournament from match data, saved team data, or competitor text.
 		 *
 		 * @param int $post_id Tournament post id.
 		 *
@@ -575,7 +575,7 @@ if ( ! class_exists( 'Admin' ) ) {
 					<p class="submit">
 						<input type="hidden" name="id" value="<?php echo intval( $id ); ?>">
 						<input type="hidden" name="action" value="start_tournament">
-						<input type="hidden" name="competitors" class="tm-legacy-competitors-input" value="<?php echo esc_attr( implode( "\n", wp_list_pluck( $teams, 'name' ) ) ); ?>">
+						<input type="hidden" name="competitors" class="tm-competitors-sync-input" value="<?php echo esc_attr( implode( "\n", wp_list_pluck( $teams, 'name' ) ) ); ?>">
 						<input
 							type="hidden" name="_wpnonce"
 							value="<?php echo esc_html( wp_create_nonce( 'start-tournament_' . $id ) ); ?>">
@@ -598,70 +598,44 @@ if ( ! class_exists( 'Admin' ) ) {
 		 * @return array
 		 */
 		private function get_match_positions( $match_data ) {
-			$positions             = array();
-			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] && isset( $match_data['matches'] ) && is_array( $match_data['matches'] ) ) {
-				$round_counts = array();
+			$positions    = array();
+			$round_counts = array();
 
-				foreach ( $match_data['matches'] as $match_id => $match ) {
-					$round = isset( $match['round'] ) ? intval( $match['round'] ) : 1;
-					if ( ! isset( $round_counts[ $round ] ) ) {
-						$round_counts[ $round ] = 0;
-					}
-					++$round_counts[ $round ];
-
-					$positions[ $match_id ] = array(
-						'round'       => $round,
-						'match'       => $round_counts[ $round ],
-						'round_label' => isset( $match['round_label'] ) ? $match['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round ),
-					);
-				}
-
+			if ( ! isset( $match_data['matches'] ) || ! is_array( $match_data['matches'] ) ) {
 				return $positions;
 			}
 
-			$total_rounds          = isset( $match_data['rounds'] ) ? intval( $match_data['rounds'] ) : 0;
-			$current_round_matches = pow( 2, $total_rounds - 1 );
-			$match_id              = 0;
-
-			for ( $round = 1; $round <= $total_rounds; $round++ ) {
-				for ( $spot = 0; $spot < $current_round_matches; $spot++ ) {
-					$positions[ $match_id ] = array(
-						'round' => $round,
-						'match' => $match_id + 1,
-					);
-					++$match_id;
+			foreach ( $match_data['matches'] as $match_id => $match ) {
+				$round = isset( $match['round'] ) ? intval( $match['round'] ) : 1;
+				if ( ! isset( $round_counts[ $round ] ) ) {
+					$round_counts[ $round ] = 0;
 				}
-				$current_round_matches = $current_round_matches / 2;
+				++$round_counts[ $round ];
+
+				$positions[ $match_id ] = array(
+					'round'       => $round,
+					'match'       => $round_counts[ $round ],
+					'round_label' => isset( $match['round_label'] ) ? $match['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round ),
+				);
 			}
 
 			return $positions;
 		}
 
 		/**
-		 * Gets the selected winner for a match, including older data that only stored winners in the next match.
+		 * Gets the selected winner for a match.
 		 *
 		 * @param array   $matches Match collection.
 		 * @param integer $match_id Match id.
-		 * @param integer $competitor_count Competitor count.
 		 *
 		 * @return integer|null
 		 */
-		private function get_match_winner_id( $matches, $match_id, $competitor_count ) {
+		private function get_match_winner_id( $matches, $match_id ) {
 			if ( isset( $matches[ $match_id ]['winner_id'] ) ) {
 				return intval( $matches[ $match_id ]['winner_id'] );
 			}
 
-			if ( isset( $matches[ $match_id ]['match_type'] ) ) {
-				return null;
-			}
-
-			$next_spots = tm_calculate_next_spots( $competitor_count );
-			if ( ! isset( $next_spots[ $match_id ] ) || ! isset( $matches[ $next_spots[ $match_id ] ] ) ) {
-				return null;
-			}
-
-			$side = ( $match_id % 2 ) ? 'two_id' : 'one_id';
-			return isset( $matches[ $next_spots[ $match_id ] ][ $side ] ) ? intval( $matches[ $next_spots[ $match_id ] ][ $side ] ) : null;
+			return null;
 		}
 
 		/**
@@ -721,7 +695,6 @@ if ( ! class_exists( 'Admin' ) ) {
 					$competitors      = $match_data['competitors'];
 					$matches          = $match_data['matches'];
 					$positions        = $this->get_match_positions( $match_data );
-					$competitor_count = count( $competitors );
 					$byes_by_round    = array();
 
 					if ( isset( $match_data['byes'] ) && is_array( $match_data['byes'] ) ) {
@@ -764,7 +737,7 @@ if ( ! class_exists( 'Admin' ) ) {
 											'one_id' => null,
 											'two_id' => null,
 										);
-										$winner_id = $this->get_match_winner_id( $matches, $match_id, $competitor_count );
+										$winner_id = $this->get_match_winner_id( $matches, $match_id );
 										$scores    = $this->get_match_scores( $match );
 										$one_id    = isset( $match['one_id'] ) ? $match['one_id'] : null;
 										$two_id    = isset( $match['two_id'] ) ? $match['two_id'] : null;
@@ -854,7 +827,6 @@ if ( ! class_exists( 'Admin' ) ) {
 				exit;
 			}
 
-			$submitted_results       = isset( $_POST['results'] ) && is_array( $_POST['results'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['results'] ) ) : array();
 			$submitted_result_scores = isset( $_POST['result_scores'] ) && is_array( $_POST['result_scores'] ) ? wp_unslash( $_POST['result_scores'] ) : array();
 			$submitted_winners = array();
 			if ( isset( $_POST['winners'] ) && is_array( $_POST['winners'] ) ) {
@@ -863,114 +835,32 @@ if ( ! class_exists( 'Admin' ) ) {
 				}
 			}
 
-			if ( isset( $match_data['format'] ) && 'round_config' === $match_data['format'] ) {
-				foreach ( $match_data['matches'] as $match_id => $match ) {
-					$match_id  = intval( $match_id );
-					$one_id    = isset( $match['one_id'] ) ? $match['one_id'] : null;
-					$two_id    = isset( $match['two_id'] ) ? $match['two_id'] : null;
-					$winner_id = isset( $submitted_winners[ $match_id ] ) ? $submitted_winners[ $match_id ] : null;
-					$score_one = '';
-					$score_two = '';
-
-					if ( isset( $submitted_result_scores[ $match_id ] ) && is_array( $submitted_result_scores[ $match_id ] ) ) {
-						$score_one = isset( $submitted_result_scores[ $match_id ]['one'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['one'] ) ) : '';
-						$score_two = isset( $submitted_result_scores[ $match_id ]['two'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['two'] ) ) : '';
-					}
-
-					unset( $match_data['matches'][ $match_id ]['winner_id'], $match_data['matches'][ $match_id ]['result'], $match_data['matches'][ $match_id ]['result_one'], $match_data['matches'][ $match_id ]['result_two'] );
-
-					if ( '' !== $score_one || '' !== $score_two ) {
-						$match_data['matches'][ $match_id ]['result']     = $score_one . '-' . $score_two;
-						$match_data['matches'][ $match_id ]['result_one'] = $score_one;
-						$match_data['matches'][ $match_id ]['result_two'] = $score_two;
-					}
-
-					if ( null !== $winner_id && in_array( $winner_id, array( $one_id, $two_id ), true ) ) {
-						$match_data['matches'][ $match_id ]['winner_id'] = $winner_id;
-					}
-				}
-
-				update_post_meta( $id, 'tm_match_data', $match_data );
-				wp_safe_redirect( admin_url( 'admin.php?page=manage_tournament_results&id=' . $id . '&_wpnonce=' . wp_create_nonce( 'manage-tournament-results_' . $id ) ) );
-				exit;
-			}
-
-			$competitor_count  = count( $match_data['competitors'] );
-			$total_matches     = pow( 2, intval( $match_data['rounds'] ) ) - 1;
-			$first_round_count = pow( 2, intval( $match_data['rounds'] ) - 1 );
-			$next_spots        = tm_calculate_next_spots( $competitor_count );
-			$rebuilt_matches   = array();
-
-			for ( $match_id = 0; $match_id <= $total_matches; $match_id++ ) {
-				$rebuilt_matches[ $match_id ] = array(
-					'id'     => $match_id,
-					'one_id' => null,
-					'two_id' => null,
-					'status' => 'undetermined',
-				);
-			}
-
-			for ( $match_id = 0; $match_id < $first_round_count; $match_id++ ) {
-				if ( isset( $match_data['matches'][ $match_id ] ) ) {
-					$rebuilt_matches[ $match_id ] = array_merge( $rebuilt_matches[ $match_id ], $match_data['matches'][ $match_id ] );
-				}
-			}
-
-			for ( $match_id = 0; $match_id < $total_matches; $match_id++ ) {
-				if ( ! isset( $rebuilt_matches[ $match_id ] ) ) {
-					continue;
-				}
-
-				$one_id    = $rebuilt_matches[ $match_id ]['one_id'];
-				$two_id    = $rebuilt_matches[ $match_id ]['two_id'];
-				$winner_id = isset( $submitted_winners[ $match_id ] ) ? intval( $submitted_winners[ $match_id ] ) : null;
-				$result    = isset( $submitted_results[ $match_id ] ) ? trim( $submitted_results[ $match_id ] ) : '';
+			foreach ( $match_data['matches'] as $match_id => $match ) {
+				$match_id  = intval( $match_id );
+				$one_id    = isset( $match['one_id'] ) ? $match['one_id'] : null;
+				$two_id    = isset( $match['two_id'] ) ? $match['two_id'] : null;
+				$winner_id = isset( $submitted_winners[ $match_id ] ) ? $submitted_winners[ $match_id ] : null;
 				$score_one = '';
 				$score_two = '';
 
 				if ( isset( $submitted_result_scores[ $match_id ] ) && is_array( $submitted_result_scores[ $match_id ] ) ) {
 					$score_one = isset( $submitted_result_scores[ $match_id ]['one'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['one'] ) ) : '';
 					$score_two = isset( $submitted_result_scores[ $match_id ]['two'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['two'] ) ) : '';
-					$result    = ( '' !== $score_one || '' !== $score_two ) ? $score_one . '-' . $score_two : '';
 				}
 
-				unset( $rebuilt_matches[ $match_id ]['winner_id'], $rebuilt_matches[ $match_id ]['result'], $rebuilt_matches[ $match_id ]['result_one'], $rebuilt_matches[ $match_id ]['result_two'] );
+				unset( $match_data['matches'][ $match_id ]['winner_id'], $match_data['matches'][ $match_id ]['result'], $match_data['matches'][ $match_id ]['result_one'], $match_data['matches'][ $match_id ]['result_two'] );
 
-				if ( null === $winner_id && ( null === $one_id xor null === $two_id ) ) {
-					$winner_id = null === $one_id ? $two_id : $one_id;
+				if ( '' !== $score_one || '' !== $score_two ) {
+					$match_data['matches'][ $match_id ]['result']     = $score_one . '-' . $score_two;
+					$match_data['matches'][ $match_id ]['result_one'] = $score_one;
+					$match_data['matches'][ $match_id ]['result_two'] = $score_two;
 				}
 
-				if ( '' !== $result ) {
-					$rebuilt_matches[ $match_id ]['result']     = $result;
-					$rebuilt_matches[ $match_id ]['result_one'] = $score_one;
-					$rebuilt_matches[ $match_id ]['result_two'] = $score_two;
-				}
-
-				if ( null === $winner_id || ! in_array( $winner_id, array( $one_id, $two_id ), true ) ) {
-					continue;
-				}
-
-				$rebuilt_matches[ $match_id ]['winner_id'] = $winner_id;
-
-				if ( isset( $next_spots[ $match_id ] ) ) {
-					$next_match_id = $next_spots[ $match_id ];
-					$side          = ( $match_id % 2 ) ? 'two_id' : 'one_id';
-
-					if ( ! isset( $rebuilt_matches[ $next_match_id ] ) ) {
-						$rebuilt_matches[ $next_match_id ] = array(
-							'id'     => $next_match_id,
-							'one_id' => null,
-							'two_id' => null,
-							'status' => 'undetermined',
-						);
-					}
-
-					$rebuilt_matches[ $next_match_id ][ $side ]    = $winner_id;
-					$rebuilt_matches[ $next_match_id ]['status'] = 'scheduled';
+				if ( null !== $winner_id && in_array( $winner_id, array( $one_id, $two_id ), true ) ) {
+					$match_data['matches'][ $match_id ]['winner_id'] = $winner_id;
 				}
 			}
 
-			$match_data['matches'] = $rebuilt_matches;
 			update_post_meta( $id, 'tm_match_data', $match_data );
 
 			wp_safe_redirect( admin_url( 'admin.php?page=manage_tournament_results&id=' . $id . '&_wpnonce=' . wp_create_nonce( 'manage-tournament-results_' . $id ) ) );

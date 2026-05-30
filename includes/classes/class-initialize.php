@@ -11,7 +11,6 @@
 namespace TurnamentManager;
 
 // Exit if accessed directly.
-use TurnamentManager\Validations\Competitor_Count;
 use TurnamentManager\Validations\Unique_Competitors;
 use TurnamentManager\Validations\Validation;
 
@@ -42,7 +41,6 @@ if ( ! class_exists( 'Initialize' ) ) {
 				'admin_post_start_tournament'  => 'start_tournament',
 				'admin_post_reset_tournament'  => 'reset_tournament',
 				'admin_post_finish_tournament' => 'finish_tournament',
-				'wp_ajax_tm_get_nonce'        => 'get_nonce',
 			);
 
 			foreach ( $actions as $hook_name => $callable ) {
@@ -182,248 +180,6 @@ if ( ! class_exists( 'Initialize' ) ) {
 				)
 			);
 
-			register_rest_route(
-				'wp/v2/tm-tournament',
-				'/tournament-matches/advance/',
-				array(
-					array(
-						'methods'             => \WP_REST_Server::EDITABLE,
-						'callback'            => array( $this, 'update_match' ),
-						'permission_callback' => function () {
-							return current_user_can( 'manage_tm' );
-						},
-						'args'                => array(
-							'id'            => array(
-								'description' => esc_html__( 'Id for the match.', 'turnamentmanager' ),
-								'type'        => 'integer',
-								'required'    => true,
-							),
-							'tournament_id' => array(
-								'description' => esc_html__( 'Tournament Id for the match.', 'turnamentmanager' ),
-								'type'        => 'integer',
-								'required'    => true,
-							),
-							'winner_id'     => array(
-								'description' => esc_html__( 'Winner id for the match.', 'turnamentmanager' ),
-								'type'        => 'integer',
-								'required'    => true,
-							),
-							'result'        => array(
-								'description' => esc_html__( 'Optional result for the match.', 'turnamentmanager' ),
-								'type'        => 'string',
-								'required'    => false,
-							),
-						),
-					),
-				)
-			);
-
-			register_rest_route(
-				'wp/v2/tm-tournament',
-				'/tournament-matches/clear/',
-				array(
-					array(
-						'methods'             => \WP_REST_Server::EDITABLE,
-						'callback'            => array( $this, 'clear_match' ),
-						'permission_callback' => function () {
-							return current_user_can( 'manage_tm' );
-						},
-						'args'                => array(
-							'id'            => array(
-								'description' => esc_html__( 'Id for the match.', 'turnamentmanager' ),
-								'type'        => 'integer',
-								'required'    => true,
-							),
-							'tournament_id' => array(
-								'description' => esc_html__( 'Tournament Id for the match.', 'turnamentmanager' ),
-								'type'        => 'integer',
-								'required'    => true,
-							),
-						),
-					),
-				)
-			);
-		}
-
-		/**
-		 * Handles an admin-ajax request to retrieve a valid nonce for authenticated requests.
-		 *
-		 * @since 1.2.0
-		 *
-		 * @return void
-		 */
-		public function get_nonce() {
-			wp_send_json_success(
-				array(
-					'nonce' => wp_create_nonce( 'wp_rest' ),
-				)
-			);
-		}
-
-		/**
-		 * Handles processing a REST request to clear a match.
-		 *
-		 * @param \WP_REST_Request $request The REST request object.
-		 *
-		 * @returns mixed
-		 * @since 1.0.0
-		 */
-		public function clear_match( \WP_REST_Request $request ) {
-			if ( false === get_post_status( $request['tournament_id'] ) ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'Tournament does not exist.', 'turnamentmanager' ), array( 'status' => 404 ) );
-			}
-
-			$match_id   = $request['id'];
-			$status     = get_post_meta( $request['tournament_id'], 'tm_status', true );
-			$match_data = get_post_meta( $request['tournament_id'], 'tm_match_data', true );
-
-			if ( 'open' === $status ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has not started.', 'turnamentmanager' ), array( 'status' => 409 ) );
-			} elseif ( 'finished' === $status ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has finished.', 'turnamentmanager' ), array( 'status' => 409 ) );
-			} elseif ( 'in_progress' === $status ) {
-				$competitors = $match_data['competitors'];
-				$matches     = $match_data['matches'];
-
-				if (
-				! (
-					is_array( $matches )
-					&& isset( $matches[ $match_id ] )
-					&& is_array( $matches[ $match_id ] )
-					&& array_keys_exist( array( 'id', 'one_id', 'two_id' ), $matches[ $match_id ] )
-					&& ( $match_id === $matches[ $match_id ]['id'] )
-				)
-				) {
-					return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed match data for tournament.', 'turnamentmanager' ), array( 'status' => 422 ) );
-				}
-
-				$first_round_matches = count( $competitors ) / 2;
-				if ( $match_id < $first_round_matches ) {
-					return new \WP_Error( 'rest_custom_error', esc_html__( 'You may not clear a first round match.', 'turnamentmanager' ), array( 'status' => 409 ) );
-				}
-
-				$matches[ $match_id ] = array(
-					'id'     => $match_id,
-					'one_id' => null,
-					'two_id' => null,
-				);
-
-				$match_data['matches'] = $matches;
-
-				update_post_meta( $request['tournament_id'], 'tm_match_data', $match_data );
-
-				// If the match cleared is preceded by a bye, then we need to progress the bye.
-				$this->auto_progress_byes( $request['tournament_id'] );
-
-				return rest_ensure_response( $matches );
-			} else {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid tournament status.', 'turnamentmanager' ), array( 'status' => 422 ) );
-			}
-		}
-
-		/**
-		 * Handles processing a REST request to update a match.
-		 *
-		 * @param \WP_REST_Request $request The REST request object.
-		 *
-		 * @returns mixed
-		 * @since 1.0.0
-		 */
-		public function update_match( \WP_REST_Request $request ) {
-			if ( false === get_post_status( $request['tournament_id'] ) ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'Tournament does not exist.', 'turnamentmanager' ), array( 'status' => 404 ) );
-			}
-
-			$match_id   = $request['id'];
-			$winner_id  = $request['winner_id'];
-			$result     = isset( $request['result'] ) ? sanitize_text_field( $request['result'] ) : '';
-			$status     = get_post_meta( $request['tournament_id'], 'tm_status', true );
-			$match_data = get_post_meta( $request['tournament_id'], 'tm_match_data', true );
-
-			if ( 'open' === $status ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has not started.', 'turnamentmanager' ), array( 'status' => 409 ) );
-			} elseif ( 'finished' === $status ) {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'The tournament has finished.', 'turnamentmanager' ), array( 'status' => 409 ) );
-			} elseif ( 'in_progress' === $status ) {
-				$competitors = $match_data['competitors'];
-				$matches     = $match_data['matches'];
-
-				if (
-				! (
-					is_array( $competitors )
-					&& ( $winner_id < count( $competitors ) )
-					&& isset( $competitors[ $winner_id ] )
-					&& is_array( $competitors[ $winner_id ] )
-					&& isset( $competitors[ $winner_id ]['id'] )
-					&& ( $winner_id === $competitors[ $winner_id ]['id'] )
-				)
-				) {
-					if ( $winner_id < count( $competitors ) ) {
-						return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed competitor data for the tournament.', 'turnamentmanager' ), array( 'status' => 422 ) );
-					} else {
-						return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid winner id for the tournament match.', 'turnamentmanager' ), array( 'status' => 409 ) );
-					}
-				}
-
-				if (
-				! (
-					is_array( $matches )
-					&& isset( $matches[ $match_id ] )
-					&& is_array( $matches[ $match_id ] )
-					&& array_keys_exist( array( 'id', 'one_id', 'two_id' ), $matches[ $match_id ] )
-					&& ( $match_id === $matches[ $match_id ]['id'] )
-				)
-				) {
-					return new \WP_Error( 'rest_custom_error', esc_html__( 'The post type has malformed match data for tournament.', 'turnamentmanager' ), array( 'status' => 422 ) );
-				}
-
-				if ( ! in_array(
-					$winner_id,
-					array(
-						$matches[ $match_id ]['one_id'],
-						$matches[ $match_id ]['two_id'],
-					),
-					true
-				) ) {
-					return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid winner id for the match.', 'turnamentmanager' ), array( 'status' => 409 ) );
-				}
-
-				$next_spots    = tm_calculate_next_spots( count( $competitors ) );
-				$next_match_id = $next_spots[ $match_id ];
-				$side          = ( $match_id % 2 ) ? 'two_id' : 'one_id';
-
-				if ( 0 < $next_match_id ) {
-					$new_match = array(
-						'id'     => $next_match_id,
-						'one_id' => null,
-						'two_id' => null,
-						'status' => 'undetermined',
-					);
-
-					if ( ! isset( $matches[ $next_match_id ] ) ) {
-						$matches[ $next_match_id ] = $new_match;
-					} else {
-						$matches[ $next_match_id ]['status'] = 'scheduled';
-					}
-
-					$matches[ $next_match_id ][ $side ] = $winner_id;
-				}
-
-				$matches[ $match_id ]['winner_id'] = $winner_id;
-				if ( '' !== $result ) {
-					$matches[ $match_id ]['result'] = $result;
-				} else {
-					unset( $matches[ $match_id ]['result'] );
-				}
-
-				$match_data['matches'] = $matches;
-
-				update_post_meta( $request['tournament_id'], 'tm_match_data', $match_data );
-
-				return rest_ensure_response( $matches );
-			} else {
-				return new \WP_Error( 'rest_custom_error', esc_html__( 'Invalid tournament status.', 'turnamentmanager' ), array( 'status' => 422 ) );
-			}
 		}
 
 		/**
@@ -512,16 +268,9 @@ if ( ! class_exists( 'Initialize' ) ) {
 				}
 			}
 
-			if ( ! $this->uses_flexible_rounds( $round_config ) ) {
-				$validations = array(
-					new Competitor_Count( $competitors ),
-					new Unique_Competitors( $competitors ),
-				);
-			} else {
-				$validations = array(
-					new Unique_Competitors( $competitors ),
-				);
-			}
+			$validations = array(
+				new Unique_Competitors( $competitors ),
+			);
 
 			$validations = apply_filters( 'tm_competitors_validations', $validations );
 
@@ -591,22 +340,6 @@ if ( ! class_exists( 'Initialize' ) ) {
 			}
 
 			return $config;
-		}
-
-		/**
-		 * Determines whether a round config should use the flexible round data shape.
-		 *
-		 * @param array[] $round_config Round config.
-		 *
-		 * @return bool
-		 */
-		private function uses_flexible_rounds( $round_config ) {
-			if ( 1 !== count( $round_config ) ) {
-				return true;
-			}
-
-			$first_round = reset( $round_config );
-			return ! is_array( $first_round ) || ! isset( $first_round['type'] ) || 'knockout' !== $first_round['type'];
 		}
 
 		/**
@@ -708,109 +441,66 @@ if ( ! class_exists( 'Initialize' ) ) {
 				);
 			}
 
-			if ( $this->uses_flexible_rounds( $round_config ) ) {
-				$matches  = array();
-				$byes     = array();
-				$match_id = 0;
+			$matches  = array();
+			$byes     = array();
+			$match_id = 0;
 
-				foreach ( $round_config as $round_index => $round ) {
-					$round_number = $round_index + 1;
-					$round_label  = isset( $round['label'] ) && '' !== trim( $round['label'] ) ? $round['label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round_number );
-					$type         = isset( $round['type'] ) ? $round['type'] : 'single_match';
+			foreach ( $round_config as $round_index => $round ) {
+				$round_number = $round_index + 1;
+				$round_label  = isset( $round['label'] ) && '' !== trim( $round['label'] ) ? $round['label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round_number );
+				$type         = isset( $round['type'] ) ? $round['type'] : 'single_match';
 
-					if ( 'single_match' === $type ) {
-						$matches[] = $this->create_flexible_match( $match_id, 0, 1, $round_number, $round_label, $type );
-						++$match_id;
-					} elseif ( 'round_robin' === $type ) {
-						for ( $one = 0; $one < $competitor_count; $one++ ) {
-							for ( $two = $one + 1; $two < $competitor_count; $two++ ) {
-								$matches[] = $this->create_flexible_match( $match_id, $one, $two, $round_number, $round_label, $type );
-								++$match_id;
-							}
-						}
-					} elseif ( 'knockout' === $type ) {
-						for ( $spot = 0; $spot < floor( $competitor_count / 2 ); $spot++ ) {
-							$matches[] = $this->create_flexible_match( $match_id, $spot * 2, ( $spot * 2 ) + 1, $round_number, $round_label, $type );
+				if ( 'single_match' === $type ) {
+					$matches[] = $this->create_flexible_match( $match_id, 0, 1, $round_number, $round_label, $type );
+					++$match_id;
+				} elseif ( 'round_robin' === $type ) {
+					for ( $one = 0; $one < $competitor_count; $one++ ) {
+						for ( $two = $one + 1; $two < $competitor_count; $two++ ) {
+							$matches[] = $this->create_flexible_match( $match_id, $one, $two, $round_number, $round_label, $type );
 							++$match_id;
-						}
-
-						if ( 1 === $competitor_count % 2 ) {
-							$byes[] = array(
-								'round'         => $round_number,
-								'round_label'   => $round_label,
-								'match_type'    => $type,
-								'competitor_id' => $competitor_count - 1,
-							);
-						}
-					} elseif ( in_array( $type, array( 'swiss', 'league_round' ), true ) ) {
-						$pairings = $this->get_rotating_round_pairings( $competitor_count, $round_index );
-
-						foreach ( $pairings['matches'] as $pairing ) {
-							$matches[] = $this->create_flexible_match( $match_id, $pairing[0], $pairing[1], $round_number, $round_label, $type );
-							++$match_id;
-						}
-
-						if ( null !== $pairings['bye'] ) {
-							$byes[] = array(
-								'round'         => $round_number,
-								'round_label'   => $round_label,
-								'match_type'    => $type,
-								'competitor_id' => $pairings['bye'],
-							);
 						}
 					}
-				}
+				} elseif ( 'knockout' === $type ) {
+					for ( $spot = 0; $spot < floor( $competitor_count / 2 ); $spot++ ) {
+						$matches[] = $this->create_flexible_match( $match_id, $spot * 2, ( $spot * 2 ) + 1, $round_number, $round_label, $type );
+						++$match_id;
+					}
 
-				return array(
-					'format'       => 'round_config',
-					'rounds'       => count( $round_config ),
-					'round_config' => $round_config,
-					'competitors'  => $competitors,
-					'matches'      => $matches,
-					'byes'         => $byes,
-				);
+					if ( 1 === $competitor_count % 2 ) {
+						$byes[] = array(
+							'round'         => $round_number,
+							'round_label'   => $round_label,
+							'match_type'    => $type,
+							'competitor_id' => $competitor_count - 1,
+						);
+					}
+				} elseif ( in_array( $type, array( 'swiss', 'league_round' ), true ) ) {
+					$pairings = $this->get_rotating_round_pairings( $competitor_count, $round_index );
+
+					foreach ( $pairings['matches'] as $pairing ) {
+						$matches[] = $this->create_flexible_match( $match_id, $pairing[0], $pairing[1], $round_number, $round_label, $type );
+						++$match_id;
+					}
+
+					if ( null !== $pairings['bye'] ) {
+						$byes[] = array(
+							'round'         => $round_number,
+							'round_label'   => $round_label,
+							'match_type'    => $type,
+							'competitor_id' => $pairings['bye'],
+						);
+					}
+				}
 			}
 
-			if ( in_array( $competitor_count, array( 4, 8, 16, 32, 64, 128, 256 ), true ) ) {
-				$number_of_rounds    = log( $competitor_count, 2 );
-				$first_round_matches = ( $competitor_count / 2 );
-
-				$matches = array();
-				for ( $i = 0; $i < $first_round_matches; $i++ ) {
-					$matches[] = array(
-						'id'     => $i,
-						'one_id' => $i * 2,
-						'two_id' => ( $i * 2 ) + 1,
-						'status' => 'scheduled',
-					);
-				}
-
-				return array(
-					'rounds'      => $number_of_rounds,
-					'competitors' => $competitors,
-					'matches'     => $matches,
-				);
-			} else {
-				$games       = $this->calculate_games_for_winners_brackets( $competitor_count );
-				$total_games = count( $games );
-
-				$matches = array();
-				for ( $spot = 0; $spot < $total_games; $spot++ ) {
-					$match_status = ( is_null( $games[ $spot ]['one'] ) || is_null( $games[ $spot ]['two'] ) ) ? 'tournament_bye' : 'scheduled';
-					$matches[]    = array(
-						'id'     => $spot,
-						'one_id' => $games[ $spot ]['one'],
-						'two_id' => $games[ $spot ]['two'],
-						'status' => $match_status,
-					);
-				}
-
-				return array(
-					'rounds'      => log( $spot, 2 ) + 1,
-					'competitors' => $competitors,
-					'matches'     => $matches,
-				);
-			}
+			return array(
+				'format'       => 'round_config',
+				'rounds'       => count( $round_config ),
+				'round_config' => $round_config,
+				'competitors'  => $competitors,
+				'matches'      => $matches,
+				'byes'         => $byes,
+			);
 		}
 
 		/**
@@ -892,8 +582,6 @@ if ( ! class_exists( 'Initialize' ) ) {
 				update_post_meta( $id, 'tm_round_config', $round_config );
 				update_post_meta( $id, 'tm_match_data', $match_data );
 				delete_post_meta( $id, 'tm_team_data' );
-
-				$this->auto_progress_byes( $id );
 			} else {
 				if ( isset( $_REQUEST['team_names'] ) && is_array( $_REQUEST['team_names'] ) ) {
 					$team_names   = array_map( 'sanitize_text_field', wp_unslash( $_REQUEST['team_names'] ) );
@@ -937,63 +625,6 @@ if ( ! class_exists( 'Initialize' ) ) {
 
 			wp_safe_redirect( admin_url( 'edit.php?post_type=tm-tournament' ) );
 			exit;
-		}
-
-		/**
-		 * Handles actions that need to occur after a tournament is started.
-		 *
-		 * @since 1.2.0
-		 *
-		 * @param int $tournament_id Id of the tournament to process.
-		 */
-		public function auto_progress_byes( $tournament_id ) {
-			$match_data    = get_post_meta( $tournament_id, 'tm_match_data', true );
-			$next_spots    = null;
-			$should_update = false;
-
-			if ( is_array( $match_data ) && array_keys_exist( array( 'matches', 'competitors' ), $match_data ) && is_array( $match_data['matches'] ) ) {
-				foreach ( $match_data['matches'] as $match ) {
-					if ( array_keys_exist(
-						array(
-							'id',
-							'one_id',
-							'two_id',
-							'status',
-						),
-						$match
-					) && 'tournament_bye' === $match['status']
-					) {
-						if ( is_null( $next_spots ) ) {
-							$next_spots = tm_calculate_next_spots( count( $match_data['competitors'] ) );
-						}
-
-						$match_id      = $match['id'];
-						$next_match_id = $next_spots[ $match_id ];
-						$side          = ( $match_id % 2 ) ? 'two_id' : 'one_id';
-
-						if ( 0 < $next_match_id ) {
-							$new_match = array(
-								'id'     => $next_match_id,
-								'one_id' => null,
-								'two_id' => null,
-								'status' => 'undetermined',
-							);
-
-							if ( ! isset( $match_data['matches'][ $next_match_id ] ) ) {
-								$match_data['matches'][ $next_match_id ] = $new_match;
-							} else {
-								$match_data['matches'][ $next_match_id ]['status'] = 'scheduled';
-							}
-
-							$match_data['matches'][ $next_match_id ][ $side ] = is_null( $match['one_id'] ) ? $match['two_id'] : $match['one_id'];
-							$should_update                                    = true;
-						}
-					}
-				}
-				if ( $should_update ) {
-					update_post_meta( $tournament_id, 'tm_match_data', $match_data );
-				}
-			}
 		}
 
 		/**
@@ -1041,86 +672,6 @@ if ( ! class_exists( 'Initialize' ) ) {
 			exit;
 		}
 
-		/**
-		 * Iterates the array of games to find the worst seed that doesn't currently have an opponent set.
-		 *
-		 * @since 1.2.0
-		 *
-		 * @param array $games Array of game data.
-		 *
-		 * @return int
-		 */
-		private function find_worst_seed_with_no_opponent( $games ) {
-			$lowest     = 0;
-			$lowest_i   = 0;
-			$iterations = count( $games );
-
-			for ( $i = 0; $i < $iterations; $i++ ) {
-				if ( is_null( $games[ $i ]['one'] ) ) {
-					$lowest   = max( $lowest, $games[ $i ]['two'] );
-					$lowest_i = ( $lowest === $games[ $i ]['two'] ) ? $i : $lowest_i;
-				} elseif ( is_null( $games[ $i ]['two'] ) ) {
-					$lowest   = max( $lowest, $games[ $i ]['one'] );
-					$lowest_i = ( $lowest === $games[ $i ]['one'] ) ? $i : $lowest_i;
-				}
-			}
-
-			return $lowest_i;
-		}
-
-		/**
-		 * Calculates the necessary games for a tournament with the given size.
-		 *
-		 * @since 1.2.0
-		 *
-		 * @param integer $size Number of competitors in tournament.
-		 *
-		 * @return array
-		 */
-		private function calculate_games_for_winners_brackets( $size ) {
-			$games = array();
-
-			$games[] = array(
-				'one' => 0,
-				'two' => 3,
-			);
-			$games[] = array(
-				'one' => 2,
-				'two' => 1,
-			);
-			$used    = array( 0, 1, 2, 3 );
-
-			// The array $used is invariant and must be reevaluated each time.
-			// phpcs:ignore Squiz.PHP.DisallowSizeFunctionsInLoops.Found
-			while ( $size > count( $used ) ) {
-				$new_games      = array();
-				$num_iterations = count( $games );
-				for ( $i = 0; $i < $num_iterations; $i++ ) {
-					$new_games[] = array(
-						'one' => $games[ $i ]['one'],
-						'two' => null,
-					);
-					$new_games[] = array(
-						'one' => null,
-						'two' => $games[ $i ]['two'],
-					);
-				}
-				$new_round_total = count( $used ) * 2;
-				$num_iterations  = min( $new_round_total, $size );
-				for ( $i = count( $used ); $i < $num_iterations; $i++ ) {
-					$lowest_open_seed = $this->find_worst_seed_with_no_opponent( $new_games );
-					if ( is_null( $new_games[ $lowest_open_seed ]['one'] ) ) {
-						$new_games[ $lowest_open_seed ]['one'] = $i;
-					} else {
-						$new_games[ $lowest_open_seed ]['two'] = $i;
-					}
-					$used[] = $i;
-				}
-				$games = $new_games;
-			}
-
-			return $games;
-		}
 	}
 }
 

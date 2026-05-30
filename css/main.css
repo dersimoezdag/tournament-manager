@@ -1,5 +1,302 @@
-.turnamentmanager{overflow-x:auto;width:100%;margin:0 auto;padding-bottom:100px;line-height:1.5}.turnamentmanager .match-half{display:block}.turnamentmanager .top-half{width:32px;height:calc(50% + 1px);background-image:url(../images/top.gif);background-repeat:no-repeat;background-position-x:right;background-position-y:top;position:absolute;bottom:0;right:0}.turnamentmanager .bottom-half{width:32px;height:calc(50% + 1px);background-image:url(../images/bottom.gif);background-repeat:no-repeat;background-position-x:right;background-position-y:bottom;position:absolute;top:0;right:0}.turnamentmanager .winners-line{width:32px;height:100%;margin-left:-32px;background-image:url(../images/winners.gif);background-repeat:no-repeat;background-position:center;position:absolute}.turnamentmanager .more-details{color:#ff4200;cursor:pointer;opacity:.5;position:absolute}.turnamentmanager .top-half>.dropdown>.more-details{top:-25px}.turnamentmanager .winners-line>.dropdown>.more-details{top:-17px;left:-22px}.turnamentmanager .more-details:hover{animation:fadeInFromNone .5s ease-out forwards}@keyframes fadeInFromNone{0%{opacity:.5}1%{opacity:.5}100%{opacity:1}}.turnamentmanager .dropdown{position:relative;display:inline-block;right:-30px}.turnamentmanager .dropdown-content{display:none;position:absolute;left:20px;background-color:#f9f9f9;background-color:#fff;border-radius:5px;min-width:160px;box-shadow:0 8px 16px 0 rgba(0,0,0,.2);box-shadow:0 1px 2px 0 rgba(60,64,67,.3),0 2px 6px 2px rgba(60,64,67,.15);z-index:3}.turnamentmanager .top-half>.dropdown>.dropdown-content{top:-25px}.turnamentmanager .winners-line>.dropdown>.dropdown-content{left:-3px;top:-25px}.turnamentmanager .dropdown-content a{color:#000;padding:12px 16px;text-decoration:none;display:block}.turnamentmanager .dropdown-content a:hover{background-color:#f1f1f1}.turnamentmanager .dropdown:hover .dropdown-content{display:block}.turnamentmanager .dropdown-content.hide{display:none!important}.turnamentmanager .vertical-line{width:32px;height:100%;margin:auto;background-image:url(../images/line.gif);background-repeat:no-repeat;margin-right:0}.turnamentmanager .horizontal-line{width:32px;height:100%;margin-left:-32px;position:absolute}.turnamentmanager .no-bye{background:url(../images/tlin.gif) no-repeat center}.turnamentmanager .upper-bye{background:url(../images/upper-bye.gif) no-repeat center}.turnamentmanager .lower-bye{background:url(../images/lower-bye.gif) no-repeat center}.turnamentmanager .no-match{background:unset}.turnamentmanager .no-image{background-image:unset}.turnamentmanager-progress{height:3px;background-color:#ff4200}.turnamentmanager-round-header-container{display:inline-block;white-space:nowrap}.turnamentmanager-round-header{background-color:#547abe;color:#fff;border-radius:5px;padding:0 5px 0 5px;width:223px;display:inline-block;margin:1px}.turnamentmanager-round-body-container{white-space:nowrap;display:inline-block}.turnamentmanager-round-body{width:225px;display:inline-block}.turnamentmanager-match{display:flex;position:relative}.turnamentmanager-match-body{color:#fff;flex-grow:1;margin-right:32px}.turnamentmanager-competitor{display:block;padding:0 3px 0 3px;border-radius:5px 5px 0 0;position:relative;background-color:#444;z-index:1}.turnamentmanager-competitor:last-of-type{border-radius:0 0 5px 5px}.turnamentmanager-competitor-highlight{background-color:#6b6b6b}.turnamentmanager-modal{position:fixed;top:0;left:0;z-index:1;display:none;width:100%;height:100%;overflow-x:hidden;overflow-y:auto;outline:0;background-color:#000;background-color:rgba(0,0,0,.4)}.turnamentmanager-modal-dialog{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)!important;width:calc(100vw - 4rem);margin:0;pointer-events:none;box-shadow:0 4px 8px 0 rgba(0,0,0,.2),0 6px 20px 0 rgba(0,0,0,.19)}@media (min-width:576px){.turnamentmanager-modal-dialog{width:500px;margin:1.75rem auto}}.turnamentmanager-modal-content{position:relative;display:flex;flex-direction:column;width:100%;pointer-events:auto;background-color:#fff;background-clip:padding-box;border:1px solid rgba(0,0,0,.2);border-radius:.3rem;outline:0}.turnamentmanager-modal-content [role=tabpanel]{display:none}.turnamentmanager-modal-content [role=tabpanel].active{display:block}.turnamentmanager-modal-header{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;padding:1rem 1rem;border-bottom:1px solid #dee2e6;border-top-left-radius:calc(.3rem - 1px);border-top-right-radius:calc(.3rem - 1px)}.turnamentmanager-modal-header h3{margin-top:0}.turnamentmanager-modal-title{margin-bottom:0;line-height:1.5}.turnamentmanager-modal-body{position:relative;flex:1 1 auto;padding:1rem}.turnamentmanager-modal-close{color:#aaa;float:right;font-size:28px;font-weight:700;position:absolute;right:13px;z-index:1}.turnamentmanager-modal-close:focus,.turnamentmanager-modal-close:hover{color:#000;text-decoration:none;cursor:pointer}.turnamentmanager-modal-body ul[role=tablist]{list-style:none;padding:0;margin:0 0 10px 0;border:0 solid #dee2e6;border-bottom-width:2px}.turnamentmanager-modal-body ul[role=tablist] li[role=tab]{display:inline-block;margin:0 5px 0 0;padding:0 10px;cursor:pointer}.turnamentmanager-modal-body ul[role=tablist] li[role=tab].active{box-shadow:0 2px 0 0 #ff4200}.turnamentmanager-teams-table{width:100%;border-collapse:collapse;margin:1rem 0;background:#fff}.turnamentmanager-teams-table th,.turnamentmanager-teams-table td{border:1px solid #dcdcde;padding:.75rem;text-align:left;vertical-align:top}.turnamentmanager-teams-table th{background:#f6f7f7;font-weight:700}.turnamentmanager-teams-logo{width:88px}.turnamentmanager-team-logo{width:56px;height:56px;object-fit:contain;display:block}.turnamentmanager-teams-players ul{margin:0;padding-left:1.25rem}.turnamentmanager-teams-players li{margin:.15rem 0}@media (max-width:640px){.turnamentmanager-teams-table,.turnamentmanager-teams-table thead,.turnamentmanager-teams-table tbody,.turnamentmanager-teams-table tr,.turnamentmanager-teams-table th,.turnamentmanager-teams-table td{display:block}.turnamentmanager-teams-table thead{display:none}.turnamentmanager-teams-table tr{border:1px solid #dcdcde;margin-bottom:.75rem}.turnamentmanager-teams-table td{border:0;border-bottom:1px solid #eee}.turnamentmanager-teams-table td:last-child{border-bottom:0}.turnamentmanager-teams-logo{width:auto}}
-.turnamentmanager-teams-table{width:100%;margin:1rem 0;background:transparent}.turnamentmanager-teams-table th,.turnamentmanager-teams-table td{background:transparent;text-align:left;vertical-align:top}.turnamentmanager-teams-table:not(.has-logo-column) .turnamentmanager-teams-team{width:35%}.turnamentmanager-teams-table:not(.has-logo-column) th,.turnamentmanager-teams-table:not(.has-logo-column) td{border-left:0;border-right:0}.turnamentmanager-teams-table:not(.has-logo-column) tr{border-left:0;border-right:0}
-.wp-block-table .turnamentmanager-teams-table th,.wp-block-table .turnamentmanager-teams-table td{background:transparent}.wp-block-table .turnamentmanager-teams-table:not(.has-logo-column) th,.wp-block-table .turnamentmanager-teams-table:not(.has-logo-column) td{border-left:0;border-right:0}.wp-block-table .turnamentmanager-teams-table:not(.has-logo-column) tr{border-left:0;border-right:0}
-.wp-block-table .turnamentmanager-match-list{width:100%;margin:1rem 0}.wp-block-table .turnamentmanager-match-list th,.wp-block-table .turnamentmanager-match-list td{background:transparent;text-align:left;vertical-align:top}
-.turnamentmanager-match-cards{--tm-flow-blue:#547abe;--tm-flow-accent:#ff4200;--tm-flow-card:#000;--tm-flow-match-color:#fff;--tm-flow-hover-card:#6b6b6b;--tm-flow-hover-color:#fff;display:grid;gap:1rem;width:100%;margin:1.25rem 0}.turnamentmanager-match-progress{border:1px solid rgba(0,0,0,.12);border-radius:6px;padding:.75rem}.turnamentmanager-match-progress>strong{display:block;margin-bottom:.6rem}.turnamentmanager-match-progress-track{display:flex;gap:.5rem;overflow-x:auto;padding-top:.65rem;position:relative}.turnamentmanager-match-progress-track::before{border-top:4px solid var(--tm-flow-accent);content:"";left:0;position:absolute;right:0;top:0}.turnamentmanager-match-progress-track span{background:rgba(0,0,0,.035);border-left:3px solid var(--tm-flow-blue);min-width:120px;padding:.45rem .55rem}.turnamentmanager-match-progress-track em{display:block;font-size:.78rem;font-style:normal;opacity:.72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.turnamentmanager-match-progress-track b{display:block}.turnamentmanager-match-board{display:flex;gap:32px;align-items:flex-start;overflow-x:auto;padding:0 0 1.5rem}.turnamentmanager-match-round{flex:0 0 225px;min-width:225px}.turnamentmanager-match-round-title{box-sizing:border-box;width:100%;margin:0 0 18px;padding:3px 6px;border-radius:5px 5px 0 0;border-bottom:3px solid var(--tm-flow-accent);background:var(--tm-flow-blue);color:#fff;font-size:1rem;font-weight:400;line-height:1.45}.turnamentmanager-match-card-grid{display:grid;gap:46px}.turnamentmanager-match-card{position:relative;border:0;border-radius:5px;padding:0;background:var(--tm-flow-card);color:var(--tm-flow-match-color)}.turnamentmanager-match-card:not(.is-bye)::after{content:"";position:absolute;top:50%;right:-32px;width:32px;border-top:4px solid var(--tm-flow-card);transform:translateY(-50%)}.turnamentmanager-match-round:last-child .turnamentmanager-match-card::after{display:none}.turnamentmanager-match-card:not(.is-bye):hover{background:var(--tm-flow-hover-card);color:var(--tm-flow-hover-color)}.turnamentmanager-match-card-meta{display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:4px 6px 0;font-size:.72rem;line-height:1.3;opacity:.75}.turnamentmanager-match-card-teams{display:grid;padding:2px 0 4px}.turnamentmanager-match-team{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:center;min-height:24px;padding:0 6px;background:transparent}.turnamentmanager-match-team-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.turnamentmanager-match-team-score{min-width:1.6rem;text-align:right;font-weight:700}.turnamentmanager-match-team.is-winner .turnamentmanager-match-team-name{font-weight:700}.turnamentmanager-match-card.is-bye{border:2px dashed currentColor;background:transparent;color:inherit}.turnamentmanager-match-card.is-bye::after{border-top-style:dashed}.turnamentmanager-match-bye-text{padding:8px 10px;font-weight:600}.turnamentmanager-match-card.is-bye .turnamentmanager-match-card-meta{padding:5px 10px 0;color:inherit}@media (max-width:640px){.turnamentmanager-match-board{gap:24px}.turnamentmanager-match-round{flex-basis:210px;min-width:210px}.turnamentmanager-match-card:not(.is-bye)::after{right:-24px;width:24px}.turnamentmanager-match-card-grid{gap:28px}}
+.turnamentmanager-teams-table {
+	width: 100%;
+	margin: 1rem 0;
+	background: transparent;
+	border-collapse: collapse;
+}
+
+.turnamentmanager-teams-table th,
+.turnamentmanager-teams-table td {
+	border: 1px solid #dcdcde;
+	padding: .75rem;
+	background: transparent;
+	text-align: left;
+	vertical-align: top;
+}
+
+.turnamentmanager-teams-table th {
+	background: #f6f7f7;
+	font-weight: 700;
+}
+
+.turnamentmanager-teams-logo {
+	width: 88px;
+}
+
+.turnamentmanager-team-logo {
+	display: block;
+	width: 56px;
+	height: 56px;
+	object-fit: contain;
+}
+
+.turnamentmanager-teams-players ul {
+	margin: 0;
+	padding-left: 1.25rem;
+}
+
+.turnamentmanager-teams-players li {
+	margin: .15rem 0;
+}
+
+.turnamentmanager-teams-table:not(.has-logo-column) .turnamentmanager-teams-team {
+	width: 35%;
+}
+
+.turnamentmanager-teams-table:not(.has-logo-column) th,
+.turnamentmanager-teams-table:not(.has-logo-column) td {
+	border-left: 0;
+	border-right: 0;
+}
+
+.wp-block-table .turnamentmanager-teams-table th,
+.wp-block-table .turnamentmanager-teams-table td {
+	background: transparent;
+}
+
+.wp-block-table .turnamentmanager-match-list {
+	width: 100%;
+	margin: 1rem 0;
+}
+
+.wp-block-table .turnamentmanager-match-list th,
+.wp-block-table .turnamentmanager-match-list td {
+	background: transparent;
+	text-align: left;
+	vertical-align: top;
+}
+
+.turnamentmanager-match-cards {
+	--tm-flow-blue: #547abe;
+	--tm-flow-accent: #ff4200;
+	--tm-flow-card: #000;
+	--tm-flow-match-color: #fff;
+	--tm-flow-hover-card: #6b6b6b;
+	--tm-flow-hover-color: #fff;
+	display: grid;
+	gap: 1rem;
+	width: 100%;
+	margin: 1.25rem 0;
+}
+
+.turnamentmanager-match-progress {
+	border: 1px solid rgba(0, 0, 0, .12);
+	border-radius: 6px;
+	padding: .75rem;
+}
+
+.turnamentmanager-match-progress > strong {
+	display: block;
+	margin-bottom: .6rem;
+}
+
+.turnamentmanager-match-progress-track {
+	display: flex;
+	position: relative;
+	gap: .5rem;
+	overflow-x: auto;
+	padding-top: .65rem;
+}
+
+.turnamentmanager-match-progress-track::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	border-top: 4px solid var(--tm-flow-accent);
+}
+
+.turnamentmanager-match-progress-track span {
+	min-width: 120px;
+	border-left: 3px solid var(--tm-flow-blue);
+	padding: .45rem .55rem;
+	background: rgba(0, 0, 0, .035);
+}
+
+.turnamentmanager-match-progress-track em {
+	display: block;
+	overflow: hidden;
+	font-size: .78rem;
+	font-style: normal;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: .72;
+}
+
+.turnamentmanager-match-progress-track b {
+	display: block;
+}
+
+.turnamentmanager-match-board {
+	display: flex;
+	align-items: flex-start;
+	gap: 32px;
+	overflow-x: auto;
+	padding: 0 0 1.5rem;
+}
+
+.turnamentmanager-match-round {
+	flex: 0 0 225px;
+	min-width: 225px;
+}
+
+.turnamentmanager-match-round-title {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0 0 18px;
+	border-bottom: 3px solid var(--tm-flow-accent);
+	border-radius: 5px 5px 0 0;
+	padding: 3px 6px;
+	background: var(--tm-flow-blue);
+	color: #fff;
+	font-size: 1rem;
+	font-weight: 400;
+	line-height: 1.45;
+}
+
+.turnamentmanager-match-card-grid {
+	display: grid;
+	gap: 46px;
+}
+
+.turnamentmanager-match-card {
+	position: relative;
+	border: 0;
+	border-radius: 5px;
+	padding: 0;
+	background: var(--tm-flow-card);
+	color: var(--tm-flow-match-color);
+}
+
+.turnamentmanager-match-card:not(.is-bye)::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: -32px;
+	width: 32px;
+	border-top: 4px solid var(--tm-flow-card);
+	transform: translateY(-50%);
+}
+
+.turnamentmanager-match-round:last-child .turnamentmanager-match-card::after {
+	display: none;
+}
+
+.turnamentmanager-match-card:not(.is-bye):hover {
+	background: var(--tm-flow-hover-card);
+	color: var(--tm-flow-hover-color);
+}
+
+.turnamentmanager-match-card-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .5rem;
+	padding: 4px 6px 0;
+	font-size: .72rem;
+	line-height: 1.3;
+	opacity: .75;
+}
+
+.turnamentmanager-match-card-teams {
+	display: grid;
+	padding: 2px 0 4px;
+}
+
+.turnamentmanager-match-team {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: .75rem;
+	min-height: 24px;
+	padding: 0 6px;
+	background: transparent;
+}
+
+.turnamentmanager-match-team-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.turnamentmanager-match-team-score {
+	min-width: 1.6rem;
+	text-align: right;
+	font-weight: 700;
+}
+
+.turnamentmanager-match-team.is-winner .turnamentmanager-match-team-name {
+	font-weight: 700;
+}
+
+.turnamentmanager-match-card.is-bye {
+	border: 2px dashed currentColor;
+	background: transparent;
+	color: inherit;
+}
+
+.turnamentmanager-match-card.is-bye::after {
+	border-top-style: dashed;
+}
+
+.turnamentmanager-match-bye-text {
+	padding: 8px 10px;
+	font-weight: 600;
+}
+
+.turnamentmanager-match-card.is-bye .turnamentmanager-match-card-meta {
+	padding: 5px 10px 0;
+	color: inherit;
+}
+
+@media (max-width: 640px) {
+	.turnamentmanager-teams-table,
+	.turnamentmanager-teams-table thead,
+	.turnamentmanager-teams-table tbody,
+	.turnamentmanager-teams-table tr,
+	.turnamentmanager-teams-table th,
+	.turnamentmanager-teams-table td {
+		display: block;
+	}
+
+	.turnamentmanager-teams-table thead {
+		display: none;
+	}
+
+	.turnamentmanager-teams-table tr {
+		border: 1px solid #dcdcde;
+		margin-bottom: .75rem;
+	}
+
+	.turnamentmanager-teams-table td {
+		border: 0;
+		border-bottom: 1px solid #eee;
+	}
+
+	.turnamentmanager-teams-table td:last-child {
+		border-bottom: 0;
+	}
+
+	.turnamentmanager-teams-logo {
+		width: auto;
+	}
+
+	.turnamentmanager-match-board {
+		gap: 24px;
+	}
+
+	.turnamentmanager-match-round {
+		flex-basis: 210px;
+		min-width: 210px;
+	}
+
+	.turnamentmanager-match-card:not(.is-bye)::after {
+		right: -24px;
+		width: 24px;
+	}
+
+	.turnamentmanager-match-card-grid {
+		gap: 28px;
+	}
+}

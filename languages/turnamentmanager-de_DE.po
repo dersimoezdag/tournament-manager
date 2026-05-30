@@ -328,53 +328,9 @@ msgstr "Turnier geplant."
 msgid "Tournament updated."
 msgstr "Turnier aktualisiert."
 
-#: includes/classes/class-initialize.php:197, includes/classes/class-initialize.php:228
-msgid "Id for the match."
-msgstr "ID für das Spiel."
-
-#: includes/classes/class-initialize.php:202, includes/classes/class-initialize.php:233
-msgid "Tournament Id for the match."
-msgstr "Turnier-ID für das Spiel."
-
-#: includes/classes/class-initialize.php:207
-msgid "Winner id for the match."
-msgstr "Sieger-ID für das Spiel."
-
-#: includes/classes/class-initialize.php:268, includes/classes/class-initialize.php:329
-msgid "Tournament does not exist."
-msgstr "Turnier existiert nicht."
-
-#: includes/classes/class-initialize.php:315, includes/classes/class-initialize.php:412
-msgid "Invalid tournament status."
-msgstr "Ungültiger Turnierstatus."
-
-#: includes/classes/class-initialize.php:292, includes/classes/class-initialize.php:371
-msgid "The post type has malformed match data for tournament."
-msgstr "Der Beitragstyp hat fehlerhafte Spieldaten für das Turnier."
-
-#: includes/classes/class-initialize.php:297
-msgid "You may not clear a first round match."
-msgstr "Ein Spiel der ersten Runde kann nicht geleert werden."
-
-#: includes/classes/class-initialize.php:278, includes/classes/class-initialize.php:340
-msgid "The tournament has finished."
-msgstr "Das Turnier ist abgeschlossen."
-
 #: includes/classes/class-initialize.php:276, includes/classes/class-initialize.php:338, includes/classes/class-shortcodes.php:61, includes/classes/class-shortcodes.php:137
 msgid "The tournament has not started."
 msgstr "Das Turnier hat noch nicht begonnen."
-
-#: includes/classes/class-initialize.php:358
-msgid "Invalid winner id for the tournament match."
-msgstr "Ungültige Sieger-ID für das Turnierspiel."
-
-#: includes/classes/class-initialize.php:356
-msgid "The post type has malformed competitor data for the tournament."
-msgstr "Der Beitragstyp hat fehlerhafte Teilnehmerdaten für das Turnier."
-
-#: includes/classes/class-initialize.php:382
-msgid "Invalid winner id for the match."
-msgstr "Ungültige Sieger-ID für das Spiel."
 
 #: includes/classes/class-initialize.php:482
 msgid "Enter one competitor per line without any blank lines."
@@ -433,44 +389,13 @@ msgid "Winner"
 msgstr "Sieger"
 
 #: includes/classes/class-shortcodes.php:83
-msgid "An error occurred."
-msgstr "Ein Fehler ist aufgetreten."
-
-#: includes/classes/class-shortcodes.php:85
-msgid "Clear"
-msgstr "Leeren"
-
-#: includes/classes/class-shortcodes.php:86
-msgid "Advance {NAME}"
-msgstr "{NAME} weiter"
-
-#: includes/classes/class-shortcodes.php:109
-msgid "Loading brackets..."
-msgstr "Turnierbaum wird geladen..."
-
 #: includes/classes/class-shortcodes.php:194, includes/classes/class-shortcodes.php:191
 msgid "Match competitors not yet decided"
 msgstr "Teilnehmer des Spiels noch nicht entschieden"
 
-#: includes/classes/class-shortcodes.php:189, includes/classes/class-shortcodes.php:186
-msgid "%1$s opponent not yet decided"
-msgstr "Gegner von %1$s noch nicht entschieden"
-
 #: includes/classes/class-shortcodes.php:183
 msgid "%1$s vs %2$s"
 msgstr "%1$s gegen %2$s"
-
-#: includes/classes/class-shortcodes.php:179
-msgid "%1$s advanced"
-msgstr "%1$s ist weiter"
-
-#: includes/classes/class-shortcodes.php:176
-msgid "%1$s lost to %2$s"
-msgstr "%1$s hat gegen %2$s verloren"
-
-#: includes/classes/class-shortcodes.php:173
-msgid "%1$s defeated %2$s"
-msgstr "%1$s hat %2$s besiegt"
 
 #: includes/classes/class-shortcodes.php:226
 msgid "Round"
@@ -480,20 +405,12 @@ msgstr "Runde"
 msgid "Match"
 msgstr "Spiel"
 
-#: includes/validations/class-competitor-count.php:67
-msgid "The total number of competitors must be greater than or equal to 4 and less than or equal to 256."
-msgstr "Die Gesamtzahl der Teilnehmer muss mindestens 4 und höchstens 256 betragen."
-
 #. translators: A comma separated list of names.
 #: includes/validations/class-unique-competitors.php:88
 msgid "Competitors must be unique. The following competitor appears more than once: %s"
 msgid_plural "Competitors must be unique. The following competitors appear more than once: %s"
 msgstr[0] "Teilnehmer müssen eindeutig sein. Folgender Teilnehmer kommt mehr als einmal vor: %s"
 msgstr[1] "Teilnehmer müssen eindeutig sein. Folgende Teilnehmer kommen mehr als einmal vor: %s"
-
-#: includes/classes/class-initialize.php:212
-msgid "Optional result for the match."
-msgstr "Optionales Ergebnis für das Spiel."
 
 #: includes/classes/class-admin.php:209, includes/classes/class-admin.php:210, includes/classes/class-admin.php:1211
 msgid "Manage Results"

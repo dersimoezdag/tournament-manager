@@ -67,7 +67,6 @@ if (! function_exists('turnamentmanager_include_dependencies')) {
 		if (is_admin()) {
 			require_once __TMPATH . 'includes/classes/class-admin.php';
 			require_once __TMPATH . 'includes/validations/class-validation.php';
-			require_once __TMPATH . 'includes/validations/class-competitor-count.php';
 			require_once __TMPATH . 'includes/validations/class-unique-competitors.php';
 		}
 		require_once __TMPATH . 'includes/classes/class-shortcodes.php';
@@ -401,49 +400,3 @@ if (! function_exists('tm_get_api_headers')) {
 	}
 }
 
-if (! function_exists('tm_total_rounds')) {
-	/**
-	 * Returns the total number of rounds for the given tournament size.
-	 *
-	 * @since 1.2.0
-	 *
-	 * @param integer $total_competitors Total number of competitors.
-	 *
-	 * @return integer Total number of rounds.
-	 */
-	function tm_total_rounds($total_competitors)
-	{
-		return intval(ceil(log($total_competitors, 2)));
-	}
-}
-
-if (! function_exists('tm_calculate_next_spots')) {
-	/**
-	 * Calculates the array of next match spots for each match.
-	 *
-	 * @since 1.2.0
-	 *
-	 * @param integer $competitor_count The number of competitors in the tournament.
-	 *
-	 * @return integer[]
-	 */
-	function tm_calculate_next_spots($competitor_count)
-	{
-		$total_rounds          = tm_total_rounds($competitor_count);
-		$current_round_matches = pow(2, $total_rounds - 1);
-		$match_count           = 0;
-		$next_spots            = array();
-
-		for ($round = 0; $round < $total_rounds; $round++) {
-
-			for ($spot = 0; $spot < $current_round_matches; $spot++) {
-				$next_spots[$spot + $match_count] = (int) ($match_count + $current_round_matches + floor($spot / 2));
-			}
-
-			$match_count          += $current_round_matches;
-			$current_round_matches = $current_round_matches / 2;
-		}
-
-		return $next_spots;
-	}
-}

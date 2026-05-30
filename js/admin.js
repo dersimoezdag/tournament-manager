@@ -152,7 +152,7 @@
 				var template = builder.querySelector( '.tm-team-template' );
 				var addButton = builder.querySelector( '.tm-add-team' );
 				var competitorsInput = builder.parentNode.querySelector( '.tm-competitors-input' );
-				var legacyCompetitorsInput = document.querySelector( '.tm-legacy-competitors-input' );
+				var competitorsSyncInput = document.querySelector( '.tm-competitors-sync-input' );
 
 				function syncCompetitors() {
 					var names = [];
@@ -172,8 +172,8 @@
 						competitorsInput.value = names.join( '\n' );
 					}
 
-					if ( legacyCompetitorsInput ) {
-						legacyCompetitorsInput.value = names.join( '\n' );
+					if ( competitorsSyncInput ) {
+						competitorsSyncInput.value = names.join( '\n' );
 					}
 
 					document.dispatchEvent( new CustomEvent( 'tmTeamsChanged' ) );
@@ -248,7 +248,7 @@
 						return teams;
 					}
 
-					competitorsInput = document.querySelector( '.tm-competitors-input, .tm-legacy-competitors-input' );
+					competitorsInput = document.querySelector( '.tm-competitors-input, .tm-competitors-sync-input' );
 					if ( competitorsInput ) {
 						teams = competitorsInput.value.split( /\r?\n/ ).map( function ( name ) {
 							return name.trim();
@@ -545,7 +545,7 @@
 				}
 
 				document.addEventListener( 'input', function ( event ) {
-					if ( event.target.classList.contains( 'tm-team-name' ) || event.target.classList.contains( 'tm-competitors-input' ) || event.target.classList.contains( 'tm-legacy-competitors-input' ) ) {
+					if ( event.target.classList.contains( 'tm-team-name' ) || event.target.classList.contains( 'tm-competitors-input' ) || event.target.classList.contains( 'tm-competitors-sync-input' ) ) {
 						renderPreview();
 					}
 				} );
