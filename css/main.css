@@ -95,16 +95,6 @@
 	position: relative;
 	gap: .5rem;
 	overflow-x: auto;
-	padding-top: .65rem;
-}
-
-.turnamentmanager-match-progress-track::before {
-	content: "";
-	position: absolute;
-	top: 0;
-	right: 0;
-	left: 0;
-	border-top: 4px solid var(--tm-flow-accent);
 }
 
 .turnamentmanager-match-progress-track span {
@@ -145,7 +135,6 @@
 	box-sizing: border-box;
 	width: 100%;
 	margin: 0 0 18px;
-	border-bottom: 3px solid var(--tm-flow-accent);
 	border-radius: 5px 5px 0 0;
 	padding: 3px 6px;
 	background: var(--tm-flow-blue);

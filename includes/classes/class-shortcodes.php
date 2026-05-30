@@ -42,21 +42,6 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 		}
 
 		/**
-		 * Gets match type labels for display.
-		 *
-		 * @return string[]
-		 */
-		private function get_match_type_labels() {
-			return array(
-				'knockout'     => __( 'Knockout', 'turnamentmanager' ),
-				'single_match' => __( 'Single Match', 'turnamentmanager' ),
-				'round_robin'  => __( 'Round Robin', 'turnamentmanager' ),
-				'swiss'        => __( 'Swiss Round', 'turnamentmanager' ),
-				'league_round' => __( 'League / Group Round', 'turnamentmanager' ),
-			);
-		}
-
-		/**
 		 * Gets frontend color CSS from appearance settings.
 		 *
 		 * @return string
@@ -73,7 +58,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			$progress_color        = sanitize_hex_color( $color_options['progress_color'] );
 
 			$inline_css  = '.turnamentmanager-match-cards {--tm-flow-blue: ' . $round_background . '; --tm-flow-accent: ' . $progress_color . '; --tm-flow-card: ' . $match_background . '; --tm-flow-match-color: ' . $match_color . '; --tm-flow-hover-card: ' . $match_hover_background . '; --tm-flow-hover-color: ' . $match_hover_color . ';}';
-			$inline_css .= '.turnamentmanager-match-round-title {background-color: ' . $round_background . '; color: ' . $round_header . '; border-bottom-color: ' . $progress_color . ';}';
+			$inline_css .= '.turnamentmanager-match-round-title {background-color: ' . $round_background . '; color: ' . $round_header . ';}';
 			$inline_css .= '.turnamentmanager-match-card:not(.is-bye), .turnamentmanager-match-team {background-color: ' . $match_background . '; color: ' . $match_color . ';}';
 			$inline_css .= '.turnamentmanager-match-card:not(.is-bye):hover, .turnamentmanager-match-card:not(.is-bye):hover .turnamentmanager-match-team {background-color: ' . $match_hover_background . '; color: ' . $match_hover_color . ';}';
 
@@ -98,53 +83,18 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 		 *
 		 * @return string
 		 */
-		private function render_round_config_match_cards( $tournament_id, $matches, $competitors ) {
-			$rounds         = array();
-			$progress_steps = array(
-				array(
-					'label' => __( 'Start', 'turnamentmanager' ),
-					'count' => count( $competitors ),
-				),
-			);
-			$active_count   = count( $competitors );
+		private function render_round_config_match_cards( $tournament_id, $view ) {
+			$rounds         = isset( $view['rounds'] ) ? $view['rounds'] : array();
+			$progress_steps = isset( $view['progress_steps'] ) ? $view['progress_steps'] : array();
+			$competitors    = isset( $view['competitors'] ) ? $view['competitors'] : array();
+			$byes_by_round  = array();
 
-			foreach ( $matches as $match ) {
-				$round_number = isset( $match['round_number'] ) ? intval( $match['round_number'] ) : 1;
-
-				if ( ! isset( $rounds[ $round_number ] ) ) {
-					$rounds[ $round_number ] = array(
-						'label'   => isset( $match['round'] ) ? $match['round'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round_number ),
-						'type'    => isset( $match['match_type'] ) ? $match['match_type'] : 'knockout',
-						'matches' => array(),
-					);
+			foreach ( isset( $view['byes'] ) ? $view['byes'] : array() as $bye ) {
+				$round = isset( $bye['round'] ) ? intval( $bye['round'] ) : 1;
+				if ( ! isset( $byes_by_round[ $round ] ) ) {
+					$byes_by_round[ $round ] = array();
 				}
-
-				$rounds[ $round_number ]['matches'][] = $match;
-			}
-
-			ksort( $rounds );
-
-			foreach ( $rounds as $round ) {
-				$match_count = 0;
-
-				foreach ( $round['matches'] as $match ) {
-					if ( empty( $match['is_bye'] ) ) {
-						++$match_count;
-					}
-				}
-
-				if ( in_array( $round['type'], array( 'round_robin', 'swiss', 'league_round' ), true ) ) {
-					$active_count = $active_count;
-				} elseif ( 'single_match' === $round['type'] ) {
-					$active_count = max( 1, $active_count - $match_count );
-				} else {
-					$active_count = max( 1, (int) ceil( $active_count / 2 ) );
-				}
-
-				$progress_steps[] = array(
-					'label' => $round['label'],
-					'count' => $active_count,
-				);
+				$byes_by_round[ $round ][] = $bye;
 			}
 
 			$html  = sprintf( '<div id="turnamentmanager-match-cards-%d" class="turnamentmanager-match-cards" data-tournament-id="%d">', intval( $tournament_id ), intval( $tournament_id ) );
@@ -159,48 +109,51 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			$html .= '</div></div>';
 			$html .= '<div class="turnamentmanager-match-board">';
 
-			foreach ( $rounds as $round ) {
+			foreach ( $rounds as $round_number => $round ) {
 				$html .= '<section class="turnamentmanager-match-round">';
 				$html .= '<h3 class="turnamentmanager-match-round-title">' . esc_html( $round['label'] ) . '</h3>';
 				$html .= '<div class="turnamentmanager-match-card-grid">';
 
 				foreach ( $round['matches'] as $match ) {
-					$is_bye = ! empty( $match['is_bye'] );
-					$html  .= '<article class="turnamentmanager-match-card' . ( $is_bye ? ' is-bye' : '' ) . '">';
+					$html  .= '<article class="turnamentmanager-match-card">';
 					$html  .= '<div class="turnamentmanager-match-card-meta">';
-					$html  .= '<span>' . esc_html( $is_bye ? __( 'Bye', 'turnamentmanager' ) : sprintf( '%s %s', __( 'Match', 'turnamentmanager' ), $match['match'] ) ) . '</span>';
+					$html  .= '<span>' . esc_html( sprintf( '%s %s', __( 'Match', 'turnamentmanager' ), $match['match'] ) ) . '</span>';
 
 					if ( isset( $match['match_type_label'] ) && '' !== $match['match_type_label'] ) {
 						$html .= '<span>' . esc_html( $match['match_type_label'] ) . '</span>';
 					}
 
 					$html .= '</div>';
+					$sides = array(
+						'one' => isset( $match['one_id'] ) ? $match['one_id'] : null,
+						'two' => isset( $match['two_id'] ) ? $match['two_id'] : null,
+					);
 
-					if ( $is_bye ) {
-						$html .= '<div class="turnamentmanager-match-bye-text">' . wp_kses_post( isset( $match['competitors'] ) ? $match['competitors'] : '' ) . '</div>';
-					} else {
-						$sides = array(
-							'one' => isset( $match['one_id'] ) ? $match['one_id'] : null,
-							'two' => isset( $match['two_id'] ) ? $match['two_id'] : null,
-						);
+					$html .= '<div class="turnamentmanager-match-card-teams">';
 
-						$html .= '<div class="turnamentmanager-match-card-teams">';
+					foreach ( $sides as $side => $competitor_id ) {
+						$score     = isset( $match[ 'result_' . $side ] ) ? $match[ 'result_' . $side ] : '';
+						$is_winner = isset( $match['winner_id'] ) && null !== $competitor_id && intval( $match['winner_id'] ) === intval( $competitor_id );
+						$name      = null !== $competitor_id && isset( $competitors[ $competitor_id ] ) ? $competitors[ $competitor_id ]['name'] : ( isset( $match[ $side . '_label' ] ) ? $match[ $side . '_label' ] : __( 'Opponent not decided', 'turnamentmanager' ) );
 
-						foreach ( $sides as $side => $competitor_id ) {
-							$score     = isset( $match[ 'result_' . $side ] ) ? $match[ 'result_' . $side ] : '';
-							$is_winner = isset( $match['winner_id'] ) && null !== $competitor_id && intval( $match['winner_id'] ) === intval( $competitor_id );
-							$name      = null !== $competitor_id && isset( $competitors[ $competitor_id ] ) ? $competitors[ $competitor_id ]['name'] : __( 'Opponent not decided', 'turnamentmanager' );
-
-							$html .= '<div class="turnamentmanager-match-team' . ( $is_winner ? ' is-winner' : '' ) . '">';
-							$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
-							$html .= '<span class="turnamentmanager-match-team-score">' . esc_html( '' !== $score ? $score : '-' ) . '</span>';
-							$html .= '</div>';
-						}
-
+						$html .= '<div class="turnamentmanager-match-team' . ( $is_winner ? ' is-winner' : '' ) . '">';
+						$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
+						$html .= '<span class="turnamentmanager-match-team-score">' . esc_html( '' !== $score ? $score : '-' ) . '</span>';
 						$html .= '</div>';
 					}
 
+					$html .= '</div>';
 					$html .= '</article>';
+				}
+
+				$current_round_number = intval( $round_number );
+				if ( isset( $byes_by_round[ $current_round_number ] ) ) {
+					foreach ( $byes_by_round[ $current_round_number ] as $bye ) {
+						$html .= '<article class="turnamentmanager-match-card is-bye">';
+						$html .= '<div class="turnamentmanager-match-card-meta"><span>' . esc_html__( 'Bye', 'turnamentmanager' ) . '</span></div>';
+						$html .= '<div class="turnamentmanager-match-bye-text">' . esc_html( isset( $bye['competitors'] ) ? $bye['competitors'] : '' ) . '</div>';
+						$html .= '</article>';
+					}
 				}
 
 				$html .= '</div>';
@@ -271,77 +224,9 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				return '';
 			}
 
-			$competitors = $match_data['competitors'];
-			$matches     = $match_data['matches'];
-
-			$round_counts      = array();
-			$match_type_labels = $this->get_match_type_labels();
-
-			foreach ( $matches as $match_id => &$match ) {
-				$round = isset( $match['round'] ) ? intval( $match['round'] ) : 1;
-				if ( ! isset( $round_counts[ $round ] ) ) {
-					$round_counts[ $round ] = 0;
-				}
-				++$round_counts[ $round ];
-
-				$match['round']            = isset( $match['round_label'] ) ? $match['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round );
-				$match['round_number']     = $round;
-				$match['match']            = $round_counts[ $round ];
-				$match['match_type_label'] = isset( $match['match_type'], $match_type_labels[ $match['match_type'] ] ) ? $match_type_labels[ $match['match_type'] ] : '';
-
-				if ( isset( $match['one_id'], $match['two_id'], $competitors[ $match['one_id'] ], $competitors[ $match['two_id'] ] ) ) {
-					$match['competitors'] = sprintf( __( '%1$s vs %2$s', 'turnamentmanager' ), esc_html( $competitors[ $match['one_id'] ]['name'] ), esc_html( $competitors[ $match['two_id'] ]['name'] ) );
-				} else {
-					$match['competitors'] = __( 'Match competitors not yet decided', 'turnamentmanager' );
-				}
-			}
-			unset( $match );
-
-			if ( isset( $match_data['byes'] ) && is_array( $match_data['byes'] ) ) {
-				foreach ( $match_data['byes'] as $bye_index => $bye ) {
-					$round         = isset( $bye['round'] ) ? intval( $bye['round'] ) : 1;
-					$competitor_id = isset( $bye['competitor_id'] ) ? intval( $bye['competitor_id'] ) : null;
-
-					if ( null === $competitor_id || ! isset( $competitors[ $competitor_id ] ) ) {
-						continue;
-					}
-
-					$matches[] = array(
-						'id'               => 1000000 + intval( $bye_index ),
-						'is_bye'           => true,
-						'round'            => isset( $bye['round_label'] ) ? $bye['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round ),
-						'round_number'     => $round,
-						'match'            => __( 'Bye', 'turnamentmanager' ),
-						'match_type_label' => isset( $bye['match_type'], $match_type_labels[ $bye['match_type'] ] ) ? $match_type_labels[ $bye['match_type'] ] : '',
-						'competitors'      => sprintf( __( '%s has a bye', 'turnamentmanager' ), esc_html( $competitors[ $competitor_id ]['name'] ) ),
-						'result'           => '',
-					);
-				}
-			}
-
-			uasort(
-				$matches,
-				function ( $left, $right ) {
-					$left_round  = isset( $left['round_number'] ) ? intval( $left['round_number'] ) : 0;
-					$right_round = isset( $right['round_number'] ) ? intval( $right['round_number'] ) : 0;
-
-					if ( $left_round !== $right_round ) {
-						return $left_round < $right_round ? -1 : 1;
-					}
-
-					if ( $left['id'] < $right['id'] ) {
-						return -1;
-					} elseif ( $left['id'] > $right['id'] ) {
-						return 1;
-					}
-
-					return 0;
-				}
-			);
-
 			$this->enqueue_frontend_style();
 
-			return $this->render_round_config_match_cards( $attributes['tournament_id'], $matches, $competitors );
+			return $this->render_round_config_match_cards( $attributes['tournament_id'], Match_Builder::build( $match_data ) );
 		}
 
 		/**

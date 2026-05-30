@@ -64,6 +64,7 @@ if (! function_exists('turnamentmanager_include_dependencies')) {
 	 */
 	function turnamentmanager_include_dependencies()
 	{
+		require_once __TMPATH . 'includes/classes/class-match-builder.php';
 		if (is_admin()) {
 			require_once __TMPATH . 'includes/classes/class-admin.php';
 			require_once __TMPATH . 'includes/validations/class-validation.php';
@@ -74,6 +75,7 @@ if (! function_exists('turnamentmanager_include_dependencies')) {
 }
 add_action('init', 'turnamentmanager_include_dependencies');
 
+require_once __TMPATH . 'includes/classes/class-match-builder.php';
 require_once __TMPATH . 'includes/classes/class-initialize.php';
 
 if (! function_exists('turnamentmanager_activate')) {

@@ -228,6 +228,14 @@
 				var template = config.querySelector( '.tm-round-template' );
 				var addButton = config.querySelector( '.tm-add-round' );
 				var preview = config.querySelector( '.tm-round-preview' );
+				var preset = config.querySelector( '.tm-round-preset' );
+				var presetSelect = config.querySelector( '.tm-round-preset-select' );
+				var presetNote = config.querySelector( '.tm-round-preset-note' );
+				var presetButton = config.querySelector( '.tm-apply-round-preset' );
+
+				function formatText( templateText, value ) {
+					return String( templateText || '' ).replace( '%d', value );
+				}
 
 				function getTeams() {
 					var teams = [];
@@ -272,6 +280,108 @@
 							};
 						}
 					);
+				}
+
+				function getRecommendedPreset( teamCount ) {
+					if ( 3 === teamCount ) {
+						return 'complete_league';
+					}
+
+					if ( 5 === teamCount || 7 === teamCount ) {
+						return 'swiss_final';
+					}
+
+					return 'complete_league';
+				}
+
+				function getPresetRounds( selectedPreset, teamCount ) {
+					var presetName = 'auto' === selectedPreset ? getRecommendedPreset( teamCount ) : selectedPreset;
+					var rounds = [];
+					var matchdayLabel = preset ? preset.dataset.matchdayLabel : 'Matchday %d';
+					var swissLabel = preset ? preset.dataset.swissLabel : 'Swiss Round %d';
+					var finalLabel = preset ? preset.dataset.finalLabel : 'Final';
+					var roundCount;
+					var index;
+
+					if ( 'complete_league' === presetName ) {
+						roundCount = Math.max( 1, teamCount % 2 ? teamCount : teamCount - 1 );
+						for ( index = 1; index <= roundCount; index++ ) {
+							rounds.push( { label: formatText( matchdayLabel, index ), type: 'league_round' } );
+						}
+					} else if ( 'swiss_final' === presetName ) {
+						roundCount = 7 <= teamCount ? 4 : 3;
+						for ( index = 1; index <= roundCount; index++ ) {
+							rounds.push( { label: formatText( swissLabel, index ), type: 'swiss' } );
+						}
+						rounds.push( { label: finalLabel, type: 'single_match' } );
+					} else if ( 'short_league_final' === presetName ) {
+						roundCount = Math.max( 2, Math.min( teamCount, 7 <= teamCount ? 4 : 3 ) );
+						for ( index = 1; index <= roundCount; index++ ) {
+							rounds.push( { label: formatText( matchdayLabel, index ), type: 'league_round' } );
+						}
+						rounds.push( { label: finalLabel, type: 'single_match' } );
+					}
+
+					return rounds;
+				}
+
+				function updatePresetNote() {
+					var teams = getTeams();
+					var selectedPreset;
+					var note;
+
+					if ( ! preset || ! presetSelect || ! presetNote ) {
+						return;
+					}
+
+					selectedPreset = presetSelect.value;
+					if ( 'auto' === selectedPreset ) {
+						if ( 3 === teams.length ) {
+							note = preset.dataset.auto3;
+						} else if ( 5 === teams.length ) {
+							note = preset.dataset.auto5;
+						} else if ( 7 === teams.length ) {
+							note = preset.dataset.auto7;
+						} else {
+							note = preset.dataset.autoOther;
+						}
+					} else if ( 'complete_league' === selectedPreset ) {
+						note = preset.dataset.completeLeagueTitle + ' ' + preset.dataset.leagueHint;
+					} else if ( 'swiss_final' === selectedPreset ) {
+						note = preset.dataset.swissFinalTitle + ' ' + preset.dataset.swissHint;
+					} else {
+						note = preset.dataset.shortLeagueFinalTitle + ' ' + preset.dataset.shortHint;
+					}
+
+					presetNote.textContent = note || '';
+				}
+
+				function setRounds( rounds ) {
+					list.innerHTML = '';
+					rounds.forEach( function ( round, index ) {
+						var html = template.innerHTML.replace( /__INDEX__/g, index );
+						var container = document.createElement( 'div' );
+						var row;
+						var labelInput;
+						var typeSelect;
+
+						container.innerHTML = html.trim();
+						row = container.firstElementChild;
+						labelInput = row.querySelector( 'input[name^="round_labels"]' );
+						typeSelect = row.querySelector( 'select[name^="round_types"]' );
+
+						if ( labelInput ) {
+							labelInput.value = round.label;
+						}
+
+						if ( typeSelect ) {
+							typeSelect.value = round.type;
+						}
+
+						list.appendChild( row );
+					} );
+					config.dataset.nextIndex = rounds.length;
+					renderPreview();
 				}
 
 				function rotatingPairings( teams, roundIndex ) {
@@ -380,6 +490,7 @@
 					var progressSteps;
 					var renderedRounds;
 					var warnings;
+					var rotatingRoundIndex;
 					var html;
 
 					if ( ! preview ) {
@@ -402,6 +513,7 @@
 					progressSteps = [ { label: startLabel, count: teams.length } ];
 					renderedRounds = [];
 					warnings = [];
+					rotatingRoundIndex = 0;
 
 					if ( ! teams.length ) {
 						preview.innerHTML = '<div class="tm-round-preview-empty">' + escapeHtml( preview.dataset.noTeams || '' ) + '</div>';
@@ -421,12 +533,24 @@
 							remainingCount = activeTeams.length;
 							advances = false;
 						} else if ( 'swiss' === round.type || 'league_round' === round.type ) {
-							pairings = rotatingPairings( activeTeams, roundIndex );
+							pairings = rotatingPairings( activeTeams, rotatingRoundIndex );
+							rotatingRoundIndex++;
 							remainingCount = activeTeams.length;
 							advances = false;
+						} else if ( 'single_match' === round.type ) {
+							pairings = sequentialPairings( activeTeams.slice( 0, 2 ) );
+							pairings.bye = null;
+							if ( activeTeams.length > 2 ) {
+								pairings.extraByes = activeTeams.slice( 2 );
+							}
+							remainingCount = Math.max( 1, activeTeams.length - pairings.matches.length );
+							advances = true;
+							activeTeams = pairings.matches.map( function ( pairing, matchIndex ) {
+								return winnerLabel + ' ' + ( matchIndex + 1 );
+							} ).concat( pairings.extraByes || [] );
 						} else {
 							pairings = sequentialPairings( activeTeams );
-							remainingCount = 'single_match' === round.type ? Math.max( 1, activeTeams.length - pairings.matches.length ) : Math.max( 1, Math.ceil( activeTeams.length / 2 ) );
+							remainingCount = Math.max( 1, Math.ceil( activeTeams.length / 2 ) );
 							advances = true;
 							activeTeams = pairings.matches.map( function ( pairing, matchIndex ) {
 								return winnerLabel + ' ' + ( matchIndex + 1 );
@@ -508,6 +632,12 @@
 							html += '<article class="tm-round-preview-match is-bye"><em>' + escapeHtml( byeLabel ) + '</em><span>' + escapeHtml( rendered.pairings.bye ) + '</span></article>';
 						}
 
+						if ( rendered.pairings.extraByes ) {
+							rendered.pairings.extraByes.forEach( function ( byeTeam ) {
+								html += '<article class="tm-round-preview-match is-bye"><em>' + escapeHtml( byeLabel ) + '</em><span>' + escapeHtml( byeTeam ) + '</span></article>';
+							} );
+						}
+
 						html += '</div></section>';
 					} );
 
@@ -528,7 +658,10 @@
 				} );
 
 				config.addEventListener( 'input', renderPreview );
-				config.addEventListener( 'change', renderPreview );
+				config.addEventListener( 'change', function () {
+					updatePresetNote();
+					renderPreview();
+				} );
 
 				if ( addButton && template ) {
 					addButton.addEventListener( 'click', function ( event ) {
@@ -546,11 +679,24 @@
 
 				document.addEventListener( 'input', function ( event ) {
 					if ( event.target.classList.contains( 'tm-team-name' ) || event.target.classList.contains( 'tm-competitors-input' ) || event.target.classList.contains( 'tm-competitors-sync-input' ) ) {
+						updatePresetNote();
 						renderPreview();
 					}
 				} );
-				document.addEventListener( 'tmTeamsChanged', renderPreview );
+				document.addEventListener( 'tmTeamsChanged', function () {
+					updatePresetNote();
+					renderPreview();
+				} );
 
+				if ( presetButton ) {
+					presetButton.addEventListener( 'click', function ( event ) {
+						event.preventDefault();
+						setRounds( getPresetRounds( presetSelect ? presetSelect.value : 'auto', getTeams().length ) );
+						updatePresetNote();
+					} );
+				}
+
+				updatePresetNote();
 				renderPreview();
 			}
 		);

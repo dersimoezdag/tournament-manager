@@ -397,6 +397,86 @@ msgstr "Teilnehmer des Spiels noch nicht entschieden"
 msgid "%1$s vs %2$s"
 msgstr "%1$s gegen %2$s"
 
+#: includes/classes/class-match-builder.php:149
+msgid "Winner %d"
+msgstr "Sieger %d"
+
+#: includes/classes/class-admin.php:448
+msgid "Every team plays every other team once. The winner is decided by the table."
+msgstr "Jede Mannschaft spielt einmal gegen jede andere Mannschaft. Der Sieger wird über die Tabelle ermittelt."
+
+#: includes/classes/class-admin.php:449
+msgid "A compact schedule creates a ranking first, then the best two teams play a final."
+msgstr "Ein kompakter Spielplan erstellt zuerst eine Rangliste, danach spielen die besten zwei Mannschaften ein Finale."
+
+#: includes/classes/class-admin.php:450
+msgid "A shorter league phase creates a ranking first, then the best two teams play a final."
+msgstr "Eine kürzere Ligaphase erstellt zuerst eine Rangliste, danach spielen die besten zwei Mannschaften ein Finale."
+
+#: includes/classes/class-admin.php:451
+msgid "Recommended for 3 teams: every team plays every other team once. This creates 3 league matchdays and decides the winner by points."
+msgstr "Empfohlen für 3 Mannschaften: Jede Mannschaft spielt einmal gegen jede andere. Das erzeugt 3 Liga-Spieltage und entscheidet den Sieger über Punkte."
+
+#: includes/classes/class-admin.php:452
+msgid "Recommended for 5 teams: three Swiss rounds create a ranking, followed by a final between rank 1 and rank 2."
+msgstr "Empfohlen für 5 Mannschaften: Drei Schweizer Runden erstellen eine Rangliste, danach folgt ein Finale zwischen Platz 1 und Platz 2."
+
+#: includes/classes/class-admin.php:453
+msgid "Recommended for 7 teams: four Swiss rounds create a ranking, followed by a final between rank 1 and rank 2."
+msgstr "Empfohlen für 7 Mannschaften: Vier Schweizer Runden erstellen eine Rangliste, danach folgt ein Finale zwischen Platz 1 und Platz 2."
+
+#: includes/classes/class-admin.php:454
+msgid "Choose a preset to automatically create sensible rounds for the current number of teams."
+msgstr "Wähle eine Vorlage, um passende Runden für die aktuelle Mannschaftszahl automatisch anzulegen."
+
+#: includes/classes/class-admin.php:455
+msgid "Complete league: fair, but more matches. Odd team counts include one bye per matchday."
+msgstr "Komplette Liga: fair, aber mehr Spiele. Bei ungerader Mannschaftszahl gibt es pro Spieltag ein Freilos."
+
+#: includes/classes/class-admin.php:456
+msgid "Swiss system plus final: fewer matches. Teams stay in during Swiss rounds; the final needs a ranking after those rounds."
+msgstr "Schweizer System plus Finale: weniger Spiele. Mannschaften bleiben während der Schweizer Runden im Turnier; für das Finale wird danach eine Rangliste benötigt."
+
+#: includes/classes/class-admin.php:457
+msgid "Short league plus final: fewer matchdays than a complete league. Teams stay in during league rounds; the final needs a ranking after those rounds."
+msgstr "Kurze Liga plus Finale: weniger Spieltage als eine komplette Liga. Mannschaften bleiben während der Ligaspieltage im Turnier; für das Finale wird danach eine Rangliste benötigt."
+
+#: includes/classes/class-admin.php:459
+msgid "Matchday %d"
+msgstr "Spieltag %d"
+
+#: includes/classes/class-admin.php:460
+msgid "Swiss Round %d"
+msgstr "Schweizer Runde %d"
+
+#: includes/classes/class-admin.php:461
+msgid "Final"
+msgstr "Finale"
+
+#: includes/classes/class-admin.php:463
+msgid "Schedule Template"
+msgstr "Spielplan-Vorlage"
+
+#: includes/classes/class-admin.php:465
+msgid "Automatically recommended"
+msgstr "Automatisch empfohlen"
+
+#: includes/classes/class-admin.php:466
+msgid "Every team plays every other team"
+msgstr "Jeder gegen jeden"
+
+#: includes/classes/class-admin.php:467
+msgid "Swiss system + final"
+msgstr "Schweizer System + Finale"
+
+#: includes/classes/class-admin.php:468
+msgid "Short league + final"
+msgstr "Kurze Liga + Finale"
+
+#: includes/classes/class-admin.php:472
+msgid "Create Rounds Automatically"
+msgstr "Runden automatisch anlegen"
+
 #: includes/classes/class-shortcodes.php:226
 msgid "Round"
 msgstr "Runde"

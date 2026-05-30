@@ -397,6 +397,86 @@ msgstr ""
 msgid "%1$s vs %2$s"
 msgstr ""
 
+#: includes/classes/class-match-builder.php:149
+msgid "Winner %d"
+msgstr ""
+
+#: includes/classes/class-admin.php:448
+msgid "Every team plays every other team once. The winner is decided by the table."
+msgstr ""
+
+#: includes/classes/class-admin.php:449
+msgid "A compact schedule creates a ranking first, then the best two teams play a final."
+msgstr ""
+
+#: includes/classes/class-admin.php:450
+msgid "A shorter league phase creates a ranking first, then the best two teams play a final."
+msgstr ""
+
+#: includes/classes/class-admin.php:451
+msgid "Recommended for 3 teams: every team plays every other team once. This creates 3 league matchdays and decides the winner by points."
+msgstr ""
+
+#: includes/classes/class-admin.php:452
+msgid "Recommended for 5 teams: three Swiss rounds create a ranking, followed by a final between rank 1 and rank 2."
+msgstr ""
+
+#: includes/classes/class-admin.php:453
+msgid "Recommended for 7 teams: four Swiss rounds create a ranking, followed by a final between rank 1 and rank 2."
+msgstr ""
+
+#: includes/classes/class-admin.php:454
+msgid "Choose a preset to automatically create sensible rounds for the current number of teams."
+msgstr ""
+
+#: includes/classes/class-admin.php:455
+msgid "Complete league: fair, but more matches. Odd team counts include one bye per matchday."
+msgstr ""
+
+#: includes/classes/class-admin.php:456
+msgid "Swiss system plus final: fewer matches. Teams stay in during Swiss rounds; the final needs a ranking after those rounds."
+msgstr ""
+
+#: includes/classes/class-admin.php:457
+msgid "Short league plus final: fewer matchdays than a complete league. Teams stay in during league rounds; the final needs a ranking after those rounds."
+msgstr ""
+
+#: includes/classes/class-admin.php:459
+msgid "Matchday %d"
+msgstr ""
+
+#: includes/classes/class-admin.php:460
+msgid "Swiss Round %d"
+msgstr ""
+
+#: includes/classes/class-admin.php:461
+msgid "Final"
+msgstr ""
+
+#: includes/classes/class-admin.php:463
+msgid "Schedule Template"
+msgstr ""
+
+#: includes/classes/class-admin.php:465
+msgid "Automatically recommended"
+msgstr ""
+
+#: includes/classes/class-admin.php:466
+msgid "Every team plays every other team"
+msgstr ""
+
+#: includes/classes/class-admin.php:467
+msgid "Swiss system + final"
+msgstr ""
+
+#: includes/classes/class-admin.php:468
+msgid "Short league + final"
+msgstr ""
+
+#: includes/classes/class-admin.php:472
+msgid "Create Rounds Automatically"
+msgstr ""
+
 #: includes/classes/class-shortcodes.php:226
 msgid "Round"
 msgstr ""

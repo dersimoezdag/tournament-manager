@@ -444,6 +444,33 @@ if ( ! class_exists( 'Admin' ) ) {
 			?>
 			<div class="tm-round-config" data-next-index="<?php echo esc_attr( count( $round_config ) ); ?>">
 				<h2><?php esc_html_e( 'Rounds & Match Types', 'turnamentmanager' ); ?></h2>
+				<div
+					class="tm-round-preset"
+					data-complete-league-title="<?php esc_attr_e( 'Every team plays every other team once. The winner is decided by the table.', 'turnamentmanager' ); ?>"
+					data-swiss-final-title="<?php esc_attr_e( 'A compact schedule creates a ranking first, then the best two teams play a final.', 'turnamentmanager' ); ?>"
+					data-short-league-final-title="<?php esc_attr_e( 'A shorter league phase creates a ranking first, then the best two teams play a final.', 'turnamentmanager' ); ?>"
+					data-auto-3="<?php esc_attr_e( 'Recommended for 3 teams: every team plays every other team once. This creates 3 league matchdays and decides the winner by points.', 'turnamentmanager' ); ?>"
+					data-auto-5="<?php esc_attr_e( 'Recommended for 5 teams: three Swiss rounds create a ranking, followed by a final between rank 1 and rank 2.', 'turnamentmanager' ); ?>"
+					data-auto-7="<?php esc_attr_e( 'Recommended for 7 teams: four Swiss rounds create a ranking, followed by a final between rank 1 and rank 2.', 'turnamentmanager' ); ?>"
+					data-auto-other="<?php esc_attr_e( 'Choose a preset to automatically create sensible rounds for the current number of teams.', 'turnamentmanager' ); ?>"
+					data-league-hint="<?php esc_attr_e( 'Complete league: fair, but more matches. Odd team counts include one bye per matchday.', 'turnamentmanager' ); ?>"
+					data-swiss-hint="<?php esc_attr_e( 'Swiss system plus final: fewer matches. Teams stay in during Swiss rounds; the final needs a ranking after those rounds.', 'turnamentmanager' ); ?>"
+					data-short-hint="<?php esc_attr_e( 'Short league plus final: fewer matchdays than a complete league. Teams stay in during league rounds; the final needs a ranking after those rounds.', 'turnamentmanager' ); ?>"
+					data-matchday-label="<?php esc_attr_e( 'Matchday %d', 'turnamentmanager' ); ?>"
+					data-swiss-label="<?php esc_attr_e( 'Swiss Round %d', 'turnamentmanager' ); ?>"
+					data-final-label="<?php esc_attr_e( 'Final', 'turnamentmanager' ); ?>">
+					<label>
+						<span><?php esc_html_e( 'Schedule Template', 'turnamentmanager' ); ?></span>
+						<select class="tm-round-preset-select">
+							<option value="auto"><?php esc_html_e( 'Automatically recommended', 'turnamentmanager' ); ?></option>
+							<option value="complete_league"><?php esc_html_e( 'Every team plays every other team', 'turnamentmanager' ); ?></option>
+							<option value="swiss_final"><?php esc_html_e( 'Swiss system + final', 'turnamentmanager' ); ?></option>
+							<option value="short_league_final"><?php esc_html_e( 'Short league + final', 'turnamentmanager' ); ?></option>
+						</select>
+					</label>
+					<div class="tm-round-preset-note" aria-live="polite"></div>
+					<button type="button" class="button tm-apply-round-preset"><?php esc_html_e( 'Create Rounds Automatically', 'turnamentmanager' ); ?></button>
+				</div>
 				<div class="tm-round-config-list">
 					<?php foreach ( $round_config as $index => $round ) : ?>
 						<?php $this->render_round_config_row( $round, intval( $index ), $match_types ); ?>
@@ -591,78 +618,6 @@ if ( ! class_exists( 'Admin' ) ) {
 		}
 
 		/**
-		 * Returns the calculated round and match number for each match id.
-		 *
-		 * @param array $match_data Tournament match data.
-		 *
-		 * @return array
-		 */
-		private function get_match_positions( $match_data ) {
-			$positions    = array();
-			$round_counts = array();
-
-			if ( ! isset( $match_data['matches'] ) || ! is_array( $match_data['matches'] ) ) {
-				return $positions;
-			}
-
-			foreach ( $match_data['matches'] as $match_id => $match ) {
-				$round = isset( $match['round'] ) ? intval( $match['round'] ) : 1;
-				if ( ! isset( $round_counts[ $round ] ) ) {
-					$round_counts[ $round ] = 0;
-				}
-				++$round_counts[ $round ];
-
-				$positions[ $match_id ] = array(
-					'round'       => $round,
-					'match'       => $round_counts[ $round ],
-					'round_label' => isset( $match['round_label'] ) ? $match['round_label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round ),
-				);
-			}
-
-			return $positions;
-		}
-
-		/**
-		 * Gets the selected winner for a match.
-		 *
-		 * @param array   $matches Match collection.
-		 * @param integer $match_id Match id.
-		 *
-		 * @return integer|null
-		 */
-		private function get_match_winner_id( $matches, $match_id ) {
-			if ( isset( $matches[ $match_id ]['winner_id'] ) ) {
-				return intval( $matches[ $match_id ]['winner_id'] );
-			}
-
-			return null;
-		}
-
-		/**
-		 * Gets the stored score values for both competitors in a match.
-		 *
-		 * @param array $match Match data.
-		 *
-		 * @return string[]
-		 */
-		private function get_match_scores( $match ) {
-			$scores = array(
-				'one' => isset( $match['result_one'] ) ? strval( $match['result_one'] ) : '',
-				'two' => isset( $match['result_two'] ) ? strval( $match['result_two'] ) : '',
-			);
-
-			if ( ( '' === $scores['one'] && '' === $scores['two'] ) && isset( $match['result'] ) ) {
-				$parts = preg_split( '/\s*[-:]\s*/', strval( $match['result'] ), 2 );
-				if ( is_array( $parts ) && 2 === count( $parts ) ) {
-					$scores['one'] = $parts[0];
-					$scores['two'] = $parts[1];
-				}
-			}
-
-			return $scores;
-		}
-
-		/**
 		 * Displays the graphical result manager.
 		 *
 		 * @since 1.3.2
@@ -692,19 +647,18 @@ if ( ! class_exists( 'Admin' ) ) {
 					</div>
 				<?php else : ?>
 					<?php
-					$competitors      = $match_data['competitors'];
-					$matches          = $match_data['matches'];
-					$positions        = $this->get_match_positions( $match_data );
-					$byes_by_round    = array();
+					$view          = Match_Builder::build( $match_data );
+					$competitors   = $view['competitors'];
+					$matches       = $view['matches'];
+					$positions     = $view['positions'];
+					$byes_by_round = array();
 
-					if ( isset( $match_data['byes'] ) && is_array( $match_data['byes'] ) ) {
-						foreach ( $match_data['byes'] as $bye ) {
-							$bye_round = isset( $bye['round'] ) ? intval( $bye['round'] ) : 1;
-							if ( ! isset( $byes_by_round[ $bye_round ] ) ) {
-								$byes_by_round[ $bye_round ] = array();
-							}
-							$byes_by_round[ $bye_round ][] = $bye;
+					foreach ( $view['byes'] as $bye ) {
+						$bye_round = isset( $bye['round'] ) ? intval( $bye['round'] ) : 1;
+						if ( ! isset( $byes_by_round[ $bye_round ] ) ) {
+							$byes_by_round[ $bye_round ] = array();
 						}
+						$byes_by_round[ $bye_round ][] = $bye;
 					}
 					?>
 					<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" class="tm-results-form">
@@ -737,10 +691,12 @@ if ( ! class_exists( 'Admin' ) ) {
 											'one_id' => null,
 											'two_id' => null,
 										);
-										$winner_id = $this->get_match_winner_id( $matches, $match_id );
-										$scores    = $this->get_match_scores( $match );
+										$winner_id = isset( $match['winner_id'] ) ? intval( $match['winner_id'] ) : null;
+										$scores    = Match_Builder::get_match_scores( $match );
 										$one_id    = isset( $match['one_id'] ) ? $match['one_id'] : null;
 										$two_id    = isset( $match['two_id'] ) ? $match['two_id'] : null;
+										$one_label = isset( $match['one_label'] ) ? $match['one_label'] : __( 'Opponent not decided', 'turnamentmanager' );
+										$two_label = isset( $match['two_label'] ) ? $match['two_label'] : __( 'Opponent not decided', 'turnamentmanager' );
 										?>
 										<div class="tm-result-card">
 											<h3><?php echo esc_html( sprintf( __( 'Match %d', 'turnamentmanager' ), $position['match'] ) ); ?></h3>
@@ -754,8 +710,9 @@ if ( ! class_exists( 'Admin' ) ) {
 													<span><?php esc_html_e( 'No winner yet', 'turnamentmanager' ); ?></span>
 												</label>
 												<?php foreach ( array( 'one' => $one_id, 'two' => $two_id ) as $side => $competitor_id ) : ?>
+													<?php $team_label = 'one' === $side ? $one_label : $two_label; ?>
 													<?php if ( null === $competitor_id || ! isset( $competitors[ $competitor_id ] ) ) : ?>
-														<div class="tm-result-empty"><?php esc_html_e( 'Opponent not decided', 'turnamentmanager' ); ?></div>
+														<div class="tm-result-empty"><?php echo esc_html( $team_label ); ?></div>
 													<?php else : ?>
 														<div class="tm-result-team-row">
 															<label class="tm-result-option">
@@ -785,12 +742,10 @@ if ( ! class_exists( 'Admin' ) ) {
 										<?php foreach ( $byes_by_round[ $round ] as $bye ) : ?>
 											<?php
 											$bye_competitor_id = isset( $bye['competitor_id'] ) ? intval( $bye['competitor_id'] ) : null;
-											if ( null === $bye_competitor_id || ! isset( $competitors[ $bye_competitor_id ] ) ) {
-												continue;
-											}
+											$bye_label = null !== $bye_competitor_id && isset( $competitors[ $bye_competitor_id ] ) ? $competitors[ $bye_competitor_id ]['name'] : ( isset( $bye['label'] ) ? $bye['label'] : __( 'Opponent not decided', 'turnamentmanager' ) );
 											?>
 											<div class="tm-result-bye">
-												<?php echo esc_html( sprintf( __( '%s has a bye', 'turnamentmanager' ), $competitors[ $bye_competitor_id ]['name'] ) ); ?>
+												<?php echo esc_html( sprintf( __( '%s has a bye', 'turnamentmanager' ), $bye_label ) ); ?>
 											</div>
 										<?php endforeach; ?>
 									<?php endif; ?>
@@ -827,6 +782,7 @@ if ( ! class_exists( 'Admin' ) ) {
 				exit;
 			}
 
+			$view = Match_Builder::build( $match_data );
 			$submitted_result_scores = isset( $_POST['result_scores'] ) && is_array( $_POST['result_scores'] ) ? wp_unslash( $_POST['result_scores'] ) : array();
 			$submitted_winners = array();
 			if ( isset( $_POST['winners'] ) && is_array( $_POST['winners'] ) ) {
@@ -835,7 +791,8 @@ if ( ! class_exists( 'Admin' ) ) {
 				}
 			}
 
-			foreach ( $match_data['matches'] as $match_id => $match ) {
+			$rebuilt_matches = array();
+			foreach ( $view['matches'] as $match_id => $match ) {
 				$match_id  = intval( $match_id );
 				$one_id    = isset( $match['one_id'] ) ? $match['one_id'] : null;
 				$two_id    = isset( $match['two_id'] ) ? $match['two_id'] : null;
@@ -848,19 +805,23 @@ if ( ! class_exists( 'Admin' ) ) {
 					$score_two = isset( $submitted_result_scores[ $match_id ]['two'] ) ? trim( sanitize_text_field( $submitted_result_scores[ $match_id ]['two'] ) ) : '';
 				}
 
-				unset( $match_data['matches'][ $match_id ]['winner_id'], $match_data['matches'][ $match_id ]['result'], $match_data['matches'][ $match_id ]['result_one'], $match_data['matches'][ $match_id ]['result_two'] );
+				unset( $match['winner_id'], $match['result'], $match['result_one'], $match['result_two'] );
 
 				if ( '' !== $score_one || '' !== $score_two ) {
-					$match_data['matches'][ $match_id ]['result']     = $score_one . '-' . $score_two;
-					$match_data['matches'][ $match_id ]['result_one'] = $score_one;
-					$match_data['matches'][ $match_id ]['result_two'] = $score_two;
+					$match['result']     = $score_one . '-' . $score_two;
+					$match['result_one'] = $score_one;
+					$match['result_two'] = $score_two;
 				}
 
 				if ( null !== $winner_id && in_array( $winner_id, array( $one_id, $two_id ), true ) ) {
-					$match_data['matches'][ $match_id ]['winner_id'] = $winner_id;
+					$match['winner_id'] = $winner_id;
 				}
+
+				$rebuilt_matches[ $match_id ] = $match;
 			}
 
+			$match_data['matches'] = array_values( $rebuilt_matches );
+			$match_data['byes']    = $view['byes'];
 			update_post_meta( $id, 'tm_match_data', $match_data );
 
 			wp_safe_redirect( admin_url( 'admin.php?page=manage_tournament_results&id=' . $id . '&_wpnonce=' . wp_create_nonce( 'manage-tournament-results_' . $id ) ) );

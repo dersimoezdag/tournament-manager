@@ -343,82 +343,6 @@ if ( ! class_exists( 'Initialize' ) ) {
 		}
 
 		/**
-		 * Creates one flexible match entry.
-		 *
-		 * @param int    $match_id Match id.
-		 * @param int    $one_id First competitor id.
-		 * @param int    $two_id Second competitor id.
-		 * @param int    $round_number Round number.
-		 * @param string $round_label Round label.
-		 * @param string $type Match type.
-		 *
-		 * @return array
-		 */
-		private function create_flexible_match( $match_id, $one_id, $two_id, $round_number, $round_label, $type ) {
-			return array(
-				'id'          => $match_id,
-				'one_id'      => $one_id,
-				'two_id'      => $two_id,
-				'status'      => 'scheduled',
-				'round'       => $round_number,
-				'round_label' => $round_label,
-				'match_type'  => $type,
-			);
-		}
-
-		/**
-		 * Gets rotating pairings for one planned matchday.
-		 *
-		 * @param int $competitor_count Number of competitors.
-		 * @param int $round_index Zero-based round index.
-		 *
-		 * @return array
-		 */
-		private function get_rotating_round_pairings( $competitor_count, $round_index ) {
-			$participants = range( 0, $competitor_count - 1 );
-
-			if ( 1 === $competitor_count % 2 ) {
-				$participants[] = null;
-			}
-
-			$slot_count = count( $participants );
-			if ( 2 > $slot_count ) {
-				return array(
-					'matches' => array(),
-					'bye'     => null,
-				);
-			}
-
-			$rotation_count = $slot_count - 1;
-			$offset         = 0 < $rotation_count ? $round_index % $rotation_count : 0;
-			$rotating       = array_slice( $participants, 1 );
-
-			for ( $i = 0; $i < $offset; $i++ ) {
-				array_unshift( $rotating, array_pop( $rotating ) );
-			}
-
-			$positions = array_merge( array( $participants[0] ), $rotating );
-			$pairings  = array(
-				'matches' => array(),
-				'bye'     => null,
-			);
-
-			for ( $spot = 0; $spot < $slot_count / 2; $spot++ ) {
-				$one = $positions[ $spot ];
-				$two = $positions[ $slot_count - 1 - $spot ];
-
-				if ( null === $one || null === $two ) {
-					$pairings['bye'] = null === $one ? $two : $one;
-					continue;
-				}
-
-				$pairings['matches'][] = array( $one, $two );
-			}
-
-			return $pairings;
-		}
-
-		/**
 		 * Initializes match data for the tournament.
 		 *
 		 * @param string[] $competitors Array of competitors by name.
@@ -441,66 +365,19 @@ if ( ! class_exists( 'Initialize' ) ) {
 				);
 			}
 
-			$matches  = array();
-			$byes     = array();
-			$match_id = 0;
-
-			foreach ( $round_config as $round_index => $round ) {
-				$round_number = $round_index + 1;
-				$round_label  = isset( $round['label'] ) && '' !== trim( $round['label'] ) ? $round['label'] : sprintf( __( 'Round %d', 'turnamentmanager' ), $round_number );
-				$type         = isset( $round['type'] ) ? $round['type'] : 'single_match';
-
-				if ( 'single_match' === $type ) {
-					$matches[] = $this->create_flexible_match( $match_id, 0, 1, $round_number, $round_label, $type );
-					++$match_id;
-				} elseif ( 'round_robin' === $type ) {
-					for ( $one = 0; $one < $competitor_count; $one++ ) {
-						for ( $two = $one + 1; $two < $competitor_count; $two++ ) {
-							$matches[] = $this->create_flexible_match( $match_id, $one, $two, $round_number, $round_label, $type );
-							++$match_id;
-						}
-					}
-				} elseif ( 'knockout' === $type ) {
-					for ( $spot = 0; $spot < floor( $competitor_count / 2 ); $spot++ ) {
-						$matches[] = $this->create_flexible_match( $match_id, $spot * 2, ( $spot * 2 ) + 1, $round_number, $round_label, $type );
-						++$match_id;
-					}
-
-					if ( 1 === $competitor_count % 2 ) {
-						$byes[] = array(
-							'round'         => $round_number,
-							'round_label'   => $round_label,
-							'match_type'    => $type,
-							'competitor_id' => $competitor_count - 1,
-						);
-					}
-				} elseif ( in_array( $type, array( 'swiss', 'league_round' ), true ) ) {
-					$pairings = $this->get_rotating_round_pairings( $competitor_count, $round_index );
-
-					foreach ( $pairings['matches'] as $pairing ) {
-						$matches[] = $this->create_flexible_match( $match_id, $pairing[0], $pairing[1], $round_number, $round_label, $type );
-						++$match_id;
-					}
-
-					if ( null !== $pairings['bye'] ) {
-						$byes[] = array(
-							'round'         => $round_number,
-							'round_label'   => $round_label,
-							'match_type'    => $type,
-							'competitor_id' => $pairings['bye'],
-						);
-					}
-				}
-			}
-
-			return array(
+			$match_data = array(
 				'format'       => 'round_config',
 				'rounds'       => count( $round_config ),
 				'round_config' => $round_config,
 				'competitors'  => $competitors,
-				'matches'      => $matches,
-				'byes'         => $byes,
+				'matches'      => array(),
+				'byes'         => array(),
 			);
+			$view = Match_Builder::build( $match_data );
+			$match_data['matches'] = $view['matches'];
+			$match_data['byes']    = $view['byes'];
+
+			return $match_data;
 		}
 
 		/**
