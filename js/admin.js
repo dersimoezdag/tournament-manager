@@ -300,6 +300,7 @@
 					var presetName = 'auto' === selectedPreset ? getRecommendedPreset( teamCount ) : selectedPreset;
 					var rounds = [];
 					var matchdayLabel = preset ? preset.dataset.matchdayLabel : 'Matchday %d';
+					var roundRobinLabel = preset ? preset.dataset.roundRobinLabel : 'Round Robin';
 					var swissLabel = preset ? preset.dataset.swissLabel : 'Swiss Round %d';
 					var tableCutLabel = preset ? preset.dataset.tableCutLabel : 'Table Selection';
 					var finalLabel = preset ? preset.dataset.finalLabel : 'Final';
@@ -307,21 +308,33 @@
 					var index;
 
 					if ( 'complete_league' === presetName ) {
-						roundCount = Math.max( 1, teamCount % 2 ? teamCount : teamCount - 1 );
-						for ( index = 1; index <= roundCount; index++ ) {
-							rounds.push( { label: formatText( matchdayLabel, index ), type: 'league_round' } );
+						if ( 3 === teamCount ) {
+							rounds.push( { label: roundRobinLabel, type: 'round_robin' } );
+						} else {
+							roundCount = Math.max( 1, teamCount % 2 ? teamCount : teamCount - 1 );
+							for ( index = 1; index <= roundCount; index++ ) {
+								rounds.push( { label: formatText( matchdayLabel, index ), type: 'league_round' } );
+							}
 						}
 					} else if ( 'swiss_final' === presetName ) {
-						roundCount = 7 <= teamCount ? 4 : 3;
-						for ( index = 1; index <= roundCount; index++ ) {
-							rounds.push( { label: formatText( swissLabel, index ), type: 'swiss' } );
+						if ( 3 === teamCount ) {
+							rounds.push( { label: roundRobinLabel, type: 'round_robin' } );
+						} else {
+							roundCount = 7 <= teamCount ? 4 : 3;
+							for ( index = 1; index <= roundCount; index++ ) {
+								rounds.push( { label: formatText( swissLabel, index ), type: 'swiss' } );
+							}
 						}
 						rounds.push( { label: tableCutLabel, type: 'table_cut', cutCount: 2 } );
 						rounds.push( { label: finalLabel, type: 'single_match' } );
 					} else if ( 'short_league_final' === presetName ) {
-						roundCount = Math.max( 2, Math.min( teamCount, 7 <= teamCount ? 4 : 3 ) );
-						for ( index = 1; index <= roundCount; index++ ) {
-							rounds.push( { label: formatText( matchdayLabel, index ), type: 'league_round' } );
+						if ( 3 === teamCount ) {
+							rounds.push( { label: roundRobinLabel, type: 'round_robin' } );
+						} else {
+							roundCount = Math.max( 2, Math.min( teamCount, 7 <= teamCount ? 4 : 3 ) );
+							for ( index = 1; index <= roundCount; index++ ) {
+								rounds.push( { label: formatText( matchdayLabel, index ), type: 'league_round' } );
+							}
 						}
 						rounds.push( { label: tableCutLabel, type: 'table_cut', cutCount: 2 } );
 						rounds.push( { label: finalLabel, type: 'single_match' } );

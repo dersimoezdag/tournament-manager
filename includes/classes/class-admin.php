@@ -465,7 +465,7 @@ if ( ! class_exists( 'Admin' ) ) {
 					data-complete-league-title="<?php esc_attr_e( 'Every team plays every other team once. The winner is decided by the table.', 'turnamentmanager' ); ?>"
 					data-swiss-final-title="<?php esc_attr_e( 'A compact schedule creates a ranking first, then the best two teams play a final.', 'turnamentmanager' ); ?>"
 					data-short-league-final-title="<?php esc_attr_e( 'A shorter league phase creates a ranking first, then the best two teams play a final.', 'turnamentmanager' ); ?>"
-					data-auto-3="<?php esc_attr_e( 'Recommended for 3 teams: every team plays every other team once. This creates 3 league matchdays and decides the winner by points.', 'turnamentmanager' ); ?>"
+					data-auto-3="<?php esc_attr_e( 'Recommended for 3 teams: every team plays every other team once in 3 matches. The winner is decided by points.', 'turnamentmanager' ); ?>"
 					data-auto-5="<?php esc_attr_e( 'Recommended for 5 teams: three Swiss rounds create a ranking, followed by a final between rank 1 and rank 2.', 'turnamentmanager' ); ?>"
 					data-auto-7="<?php esc_attr_e( 'Recommended for 7 teams: four Swiss rounds create a ranking, followed by a final between rank 1 and rank 2.', 'turnamentmanager' ); ?>"
 					data-auto-other="<?php esc_attr_e( 'Choose a preset to automatically create sensible rounds for the current number of teams.', 'turnamentmanager' ); ?>"
@@ -473,6 +473,7 @@ if ( ! class_exists( 'Admin' ) ) {
 					data-swiss-hint="<?php esc_attr_e( 'Swiss system plus final: fewer matches. Teams stay in during Swiss rounds; the final needs a ranking after those rounds.', 'turnamentmanager' ); ?>"
 					data-short-hint="<?php esc_attr_e( 'Short league plus final: fewer matchdays than a complete league. Teams stay in during league rounds; the final needs a ranking after those rounds.', 'turnamentmanager' ); ?>"
 					data-matchday-label="<?php esc_attr_e( 'Matchday %d', 'turnamentmanager' ); ?>"
+					data-round-robin-label="<?php esc_attr_e( 'Round Robin', 'turnamentmanager' ); ?>"
 					data-swiss-label="<?php esc_attr_e( 'Swiss Round %d', 'turnamentmanager' ); ?>"
 					data-table-cut-label="<?php esc_attr_e( 'Table Selection', 'turnamentmanager' ); ?>"
 					data-final-label="<?php esc_attr_e( 'Final', 'turnamentmanager' ); ?>">

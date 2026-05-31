@@ -414,8 +414,8 @@ msgid "A shorter league phase creates a ranking first, then the best two teams p
 msgstr "Eine kürzere Ligaphase erstellt zuerst eine Rangliste, danach spielen die besten zwei Mannschaften ein Finale."
 
 #: includes/classes/class-admin.php:451
-msgid "Recommended for 3 teams: every team plays every other team once. This creates 3 league matchdays and decides the winner by points."
-msgstr "Empfohlen für 3 Mannschaften: Jede Mannschaft spielt einmal gegen jede andere. Das erzeugt 3 Liga-Spieltage und entscheidet den Sieger über Punkte."
+msgid "Recommended for 3 teams: every team plays every other team once in 3 matches. The winner is decided by points."
+msgstr "Empfohlen für 3 Mannschaften: Jede Mannschaft spielt einmal gegen jede andere, insgesamt 3 Spiele. Der Sieger wird über Punkte ermittelt."
 
 #: includes/classes/class-admin.php:452
 msgid "Recommended for 5 teams: three Swiss rounds create a ranking, followed by a final between rank 1 and rank 2."
@@ -798,7 +798,7 @@ msgstr "Top %d qualifizieren sich"
 
 #: includes/classes/class-admin.php:574
 msgid "Qualifiers"
-msgstr "Qualifizierte"
+msgstr "Qualifikationsplätze"
 
 #: includes/classes/class-admin.php:576
 msgid "Top 2 qualify"

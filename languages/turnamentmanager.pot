@@ -414,7 +414,7 @@ msgid "A shorter league phase creates a ranking first, then the best two teams p
 msgstr ""
 
 #: includes/classes/class-admin.php:451
-msgid "Recommended for 3 teams: every team plays every other team once. This creates 3 league matchdays and decides the winner by points."
+msgid "Recommended for 3 teams: every team plays every other team once in 3 matches. The winner is decided by points."
 msgstr ""
 
 #: includes/classes/class-admin.php:452
