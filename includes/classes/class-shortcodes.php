@@ -75,6 +75,77 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 		}
 
 		/**
+		 * Checks whether a displayed match has a saved result.
+		 *
+		 * @param array $match Match data.
+		 *
+		 * @return bool
+		 */
+		private function is_match_complete( $match ) {
+			if ( isset( $match['winner_id'] ) && null !== $match['winner_id'] ) {
+				return true;
+			}
+
+			$scores = Match_Builder::get_match_scores( $match );
+			return is_numeric( $scores['one'] ) && is_numeric( $scores['two'] );
+		}
+
+		/**
+		 * Gets frontend progress as a percentage based on completed rounds.
+		 *
+		 * @param array $view Built match view.
+		 *
+		 * @return int
+		 */
+		private function get_progress_percent( $view ) {
+			$rounds = isset( $view['rounds'] ) && is_array( $view['rounds'] ) ? $view['rounds'] : array();
+			$total  = count( $rounds );
+
+			if ( 0 === $total ) {
+				return 0;
+			}
+
+			$completed = 0;
+			foreach ( $rounds as $round ) {
+				$type = isset( $round['type'] ) ? $round['type'] : '';
+
+				if ( 'table_cut' === $type ) {
+					$selection = isset( $round['selection'] ) && is_array( $round['selection'] ) ? $round['selection'] : array();
+					$resolved  = 0 < count( $selection );
+					foreach ( $selection as $slot ) {
+						if ( ! isset( $slot['id'] ) || null === $slot['id'] ) {
+							$resolved = false;
+							break;
+						}
+					}
+					if ( $resolved ) {
+						++$completed;
+					}
+					continue;
+				}
+
+				$matches = isset( $round['matches'] ) && is_array( $round['matches'] ) ? $round['matches'] : array();
+				if ( 0 === count( $matches ) ) {
+					continue;
+				}
+
+				$round_complete = true;
+				foreach ( $matches as $match ) {
+					if ( ! $this->is_match_complete( $match ) ) {
+						$round_complete = false;
+						break;
+					}
+				}
+
+				if ( $round_complete ) {
+					++$completed;
+				}
+			}
+
+			return intval( round( ( $completed / $total ) * 100 ) );
+		}
+
+		/**
 		 * Renders flexible round matches as graphical cards.
 		 *
 		 * @param int     $tournament_id Tournament id.
@@ -83,9 +154,20 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 		 *
 		 * @return string
 		 */
-		private function render_round_config_match_cards( $tournament_id, $view ) {
+		private function render_round_config_match_cards( $tournament_id, $view, $sections = array() ) {
+			$sections = wp_parse_args(
+				$sections,
+				array(
+					'progress'  => true,
+					'standings' => true,
+					'matches'   => true,
+					'id_suffix' => '',
+				)
+			);
 			$rounds         = isset( $view['rounds'] ) ? $view['rounds'] : array();
 			$progress_steps = isset( $view['progress_steps'] ) ? $view['progress_steps'] : array();
+			$progress_steps = 1 < count( $progress_steps ) ? array_slice( $progress_steps, 1 ) : $progress_steps;
+			$progress_percent = $this->get_progress_percent( $view );
 			$competitors    = isset( $view['competitors'] ) ? $view['competitors'] : array();
 			$standings      = isset( $view['standings'] ) && is_array( $view['standings'] ) ? $view['standings'] : array();
 			$scoring_mode   = isset( $view['scoring_mode'] ) && 'wins' === $view['scoring_mode'] ? 'wins' : 'points';
@@ -107,18 +189,24 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				}
 			}
 
-			$html  = sprintf( '<div id="turnamentmanager-match-cards-%d" class="turnamentmanager-match-cards" data-tournament-id="%d">', intval( $tournament_id ), intval( $tournament_id ) );
-			$html .= '<div class="turnamentmanager-match-progress">';
-			$html .= '<strong>' . esc_html__( 'Tournament progress', 'turnamentmanager' ) . '</strong>';
-			$html .= '<div class="turnamentmanager-match-progress-track">';
+			$html  = sprintf( '<div id="turnamentmanager-match-cards-%d%s" class="turnamentmanager-match-cards" data-tournament-id="%d">', intval( $tournament_id ), esc_attr( $sections['id_suffix'] ), intval( $tournament_id ) );
 
-			foreach ( $progress_steps as $step ) {
-				$html .= '<span><em>' . esc_html( $step['label'] ) . '</em><b>' . esc_html( sprintf( '%d %s', $step['count'], __( 'Teams', 'turnamentmanager' ) ) ) . '</b></span>';
+			if ( $sections['progress'] ) {
+				$html .= '<div class="turnamentmanager-match-progress">';
+				$html .= '<strong>' . esc_html__( 'Tournament progress', 'turnamentmanager' ) . '</strong>';
+				$html .= '<div class="turnamentmanager-match-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . esc_attr( $progress_percent ) . '">';
+				$html .= '<span style="width:' . esc_attr( $progress_percent ) . '%"></span>';
+				$html .= '</div>';
+				$html .= '<div class="turnamentmanager-match-progress-track">';
+
+				foreach ( $progress_steps as $step ) {
+					$html .= '<span><em>' . esc_html( $step['label'] ) . '</em><b>' . esc_html( sprintf( '%d %s', $step['count'], __( 'Teams', 'turnamentmanager' ) ) ) . '</b></span>';
+				}
+
+				$html .= '</div></div>';
 			}
 
-			$html .= '</div></div>';
-
-			if ( $has_standings && 0 < count( $standings ) ) {
+			if ( $sections['standings'] && $has_standings && 0 < count( $standings ) ) {
 				$html .= '<div class="turnamentmanager-standings">';
 				$html .= '<div class="turnamentmanager-standings-head">';
 				$html .= '<strong>' . esc_html__( 'Table', 'turnamentmanager' ) . '</strong>';
@@ -153,83 +241,85 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				$html .= '</div>';
 			}
 
-			$html .= '<div class="turnamentmanager-match-board">';
+			if ( $sections['matches'] ) {
+				$html .= '<div class="turnamentmanager-match-board">';
 
-			foreach ( $rounds as $round_number => $round ) {
-				$html .= '<section class="turnamentmanager-match-round">';
-				$html .= '<h3 class="turnamentmanager-match-round-title">' . esc_html( $round['label'] ) . '</h3>';
-				$html .= '<div class="turnamentmanager-match-card-grid">';
+				foreach ( $rounds as $round_number => $round ) {
+					$html .= '<section class="turnamentmanager-match-round">';
+					$html .= '<h3 class="turnamentmanager-match-round-title">' . esc_html( $round['label'] ) . '</h3>';
+					$html .= '<div class="turnamentmanager-match-card-grid">';
 
-				foreach ( $round['matches'] as $match ) {
-					$html  .= '<article class="turnamentmanager-match-card">';
-					$html  .= '<div class="turnamentmanager-match-card-meta">';
-					$html  .= '<span>' . esc_html( sprintf( '%s %s', __( 'Match', 'turnamentmanager' ), $match['match'] ) ) . '</span>';
+					foreach ( $round['matches'] as $match ) {
+						$html  .= '<article class="turnamentmanager-match-card">';
+						$html  .= '<div class="turnamentmanager-match-card-meta">';
+						$html  .= '<span>' . esc_html( sprintf( '%s %s', __( 'Match', 'turnamentmanager' ), $match['match'] ) ) . '</span>';
 
-					if ( isset( $match['match_type_label'] ) && '' !== $match['match_type_label'] ) {
-						$html .= '<span>' . esc_html( $match['match_type_label'] ) . '</span>';
-					}
-
-					$html .= '</div>';
-					$sides = array(
-						'one' => isset( $match['one_id'] ) ? $match['one_id'] : null,
-						'two' => isset( $match['two_id'] ) ? $match['two_id'] : null,
-					);
-
-					$html .= '<div class="turnamentmanager-match-card-teams">';
-
-					foreach ( $sides as $side => $competitor_id ) {
-						$score     = isset( $match[ 'result_' . $side ] ) ? $match[ 'result_' . $side ] : '';
-						$is_winner = isset( $match['winner_id'] ) && null !== $competitor_id && intval( $match['winner_id'] ) === intval( $competitor_id );
-						$name      = null !== $competitor_id && isset( $competitors[ $competitor_id ] ) ? $competitors[ $competitor_id ]['name'] : ( isset( $match[ $side . '_label' ] ) ? $match[ $side . '_label' ] : __( 'Opponent not decided', 'turnamentmanager' ) );
-
-						$html .= '<div class="turnamentmanager-match-team' . ( $is_winner ? ' is-winner' : '' ) . '">';
-						$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
-						$html .= '<span class="turnamentmanager-match-team-score">' . esc_html( '' !== $score ? $score : '-' ) . '</span>';
-						$html .= '</div>';
-					}
-
-					$html .= '</div>';
-					$html .= '</article>';
-				}
-
-				if ( isset( $round['type'] ) && 'table_cut' === $round['type'] ) {
-					$selection = isset( $round['selection'] ) && is_array( $round['selection'] ) ? $round['selection'] : array();
-					$cut_count = isset( $round['cut_count'] ) ? intval( $round['cut_count'] ) : count( $selection );
-
-					$html .= '<article class="turnamentmanager-match-card is-selection">';
-					$html .= '<div class="turnamentmanager-match-card-meta"><span>' . esc_html( sprintf( __( 'Top %d qualify', 'turnamentmanager' ), $cut_count ) ) . '</span></div>';
-					$html .= '<div class="turnamentmanager-match-card-teams">';
-
-					foreach ( $selection as $slot ) {
-						$name = isset( $slot['label'] ) ? $slot['label'] : __( 'Opponent not decided', 'turnamentmanager' );
-						if ( isset( $slot['id'], $competitors[ $slot['id'] ] ) ) {
-							$name = $competitors[ $slot['id'] ]['name'];
+						if ( isset( $match['match_type_label'] ) && '' !== $match['match_type_label'] ) {
+							$html .= '<span>' . esc_html( $match['match_type_label'] ) . '</span>';
 						}
 
-						$html .= '<div class="turnamentmanager-match-team">';
-						$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
 						$html .= '</div>';
+						$sides = array(
+							'one' => isset( $match['one_id'] ) ? $match['one_id'] : null,
+							'two' => isset( $match['two_id'] ) ? $match['two_id'] : null,
+						);
+
+						$html .= '<div class="turnamentmanager-match-card-teams">';
+
+						foreach ( $sides as $side => $competitor_id ) {
+							$score     = isset( $match[ 'result_' . $side ] ) ? $match[ 'result_' . $side ] : '';
+							$is_winner = isset( $match['winner_id'] ) && null !== $competitor_id && intval( $match['winner_id'] ) === intval( $competitor_id );
+							$name      = null !== $competitor_id && isset( $competitors[ $competitor_id ] ) ? $competitors[ $competitor_id ]['name'] : ( isset( $match[ $side . '_label' ] ) ? $match[ $side . '_label' ] : __( 'Opponent not decided', 'turnamentmanager' ) );
+
+							$html .= '<div class="turnamentmanager-match-team' . ( $is_winner ? ' is-winner' : '' ) . '">';
+							$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
+							$html .= '<span class="turnamentmanager-match-team-score">' . esc_html( '' !== $score ? $score : '-' ) . '</span>';
+							$html .= '</div>';
+						}
+
+						$html .= '</div>';
+						$html .= '</article>';
+					}
+
+					if ( isset( $round['type'] ) && 'table_cut' === $round['type'] ) {
+						$selection = isset( $round['selection'] ) && is_array( $round['selection'] ) ? $round['selection'] : array();
+						$cut_count = isset( $round['cut_count'] ) ? intval( $round['cut_count'] ) : count( $selection );
+
+						$html .= '<article class="turnamentmanager-match-card is-selection">';
+						$html .= '<div class="turnamentmanager-match-card-meta"><span>' . esc_html( sprintf( __( 'Top %d qualify', 'turnamentmanager' ), $cut_count ) ) . '</span></div>';
+						$html .= '<div class="turnamentmanager-match-card-teams">';
+
+						foreach ( $selection as $slot ) {
+							$name = isset( $slot['label'] ) ? $slot['label'] : __( 'Opponent not decided', 'turnamentmanager' );
+							if ( isset( $slot['id'], $competitors[ $slot['id'] ] ) ) {
+								$name = $competitors[ $slot['id'] ]['name'];
+							}
+
+							$html .= '<div class="turnamentmanager-match-team">';
+							$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
+							$html .= '</div>';
+						}
+
+						$html .= '</div>';
+						$html .= '</article>';
+					}
+
+					$current_round_number = intval( $round_number );
+					if ( isset( $byes_by_round[ $current_round_number ] ) ) {
+						foreach ( $byes_by_round[ $current_round_number ] as $bye ) {
+							$html .= '<article class="turnamentmanager-match-card is-bye">';
+							$html .= '<div class="turnamentmanager-match-card-meta"><span>' . esc_html__( 'Bye', 'turnamentmanager' ) . '</span></div>';
+							$html .= '<div class="turnamentmanager-match-bye-text">' . esc_html( isset( $bye['competitors'] ) ? $bye['competitors'] : '' ) . '</div>';
+							$html .= '</article>';
+						}
 					}
 
 					$html .= '</div>';
-					$html .= '</article>';
-				}
-
-				$current_round_number = intval( $round_number );
-				if ( isset( $byes_by_round[ $current_round_number ] ) ) {
-					foreach ( $byes_by_round[ $current_round_number ] as $bye ) {
-						$html .= '<article class="turnamentmanager-match-card is-bye">';
-						$html .= '<div class="turnamentmanager-match-card-meta"><span>' . esc_html__( 'Bye', 'turnamentmanager' ) . '</span></div>';
-						$html .= '<div class="turnamentmanager-match-bye-text">' . esc_html( isset( $bye['competitors'] ) ? $bye['competitors'] : '' ) . '</div>';
-						$html .= '</article>';
-					}
+					$html .= '</section>';
 				}
 
 				$html .= '</div>';
-				$html .= '</section>';
 			}
-
-			$html .= '</div>';
 			$html .= '</div>';
 
 			return $html;
@@ -260,7 +350,21 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				return '<p class="text-center">' . esc_html__( 'The tournament has not started.', 'turnamentmanager' ) . '</p>';
 			}
 
-			return $this->match_list( $attributes );
+			$match_data = get_post_meta( $attributes['tournament_id'], 'tm_match_data', true );
+			if ( ! is_array( $match_data ) || ! isset( $match_data['competitors'], $match_data['matches'] ) || ! is_array( $match_data['matches'] ) ) {
+				return '';
+			}
+
+			$this->enqueue_frontend_style();
+
+			return $this->render_round_config_match_cards(
+				$attributes['tournament_id'],
+				Match_Builder::build( $match_data ),
+				array(
+					'matches'   => false,
+					'id_suffix' => '-overview',
+				)
+			);
 		}
 
 		/**
@@ -295,7 +399,15 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 
 			$this->enqueue_frontend_style();
 
-			return $this->render_round_config_match_cards( $attributes['tournament_id'], Match_Builder::build( $match_data ) );
+			return $this->render_round_config_match_cards(
+				$attributes['tournament_id'],
+				Match_Builder::build( $match_data ),
+				array(
+					'progress'  => false,
+					'standings' => false,
+					'id_suffix' => '-matches',
+				)
+			);
 		}
 
 		/**

@@ -90,6 +90,22 @@
 	margin-bottom: .6rem;
 }
 
+.turnamentmanager-match-progress-bar {
+	height: .55rem;
+	margin-bottom: .7rem;
+	overflow: hidden;
+	border-radius: 999px;
+	background: rgba(0, 0, 0, .08);
+}
+
+.turnamentmanager-match-progress-bar span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--tm-flow-accent);
+	transition: width .25s ease;
+}
+
 .turnamentmanager-match-progress-track {
 	display: flex;
 	position: relative;
