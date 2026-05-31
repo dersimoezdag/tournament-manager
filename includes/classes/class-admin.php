@@ -666,11 +666,18 @@ if ( ! class_exists( 'Admin' ) ) {
 			$standings    = isset( $view['standings'] ) && is_array( $view['standings'] ) ? $view['standings'] : array();
 			$scoring_mode = isset( $view['scoring_mode'] ) && 'wins' === $view['scoring_mode'] ? 'wins' : 'points';
 			$has_table    = false;
+			$show_difference = false;
 
 			foreach ( isset( $view['rounds'] ) && is_array( $view['rounds'] ) ? $view['rounds'] : array() as $round ) {
 				if ( isset( $round['type'] ) && in_array( $round['type'], array( 'round_robin', 'swiss', 'league_round' ), true ) ) {
 					$has_table = true;
-					break;
+					foreach ( isset( $round['matches'] ) && is_array( $round['matches'] ) ? $round['matches'] : array() as $match ) {
+						$scores = Match_Builder::get_match_scores( $match );
+						if ( is_numeric( $scores['one'] ) && is_numeric( $scores['two'] ) ) {
+							$show_difference = true;
+							break 2;
+						}
+					}
 				}
 			}
 
@@ -692,7 +699,9 @@ if ( ! class_exists( 'Admin' ) ) {
 							<th><?php esc_html_e( 'Wins', 'turnamentmanager' ); ?></th>
 							<th><?php esc_html_e( 'Draws', 'turnamentmanager' ); ?></th>
 							<th><?php esc_html_e( 'Losses', 'turnamentmanager' ); ?></th>
-							<th><?php esc_html_e( 'Difference', 'turnamentmanager' ); ?></th>
+							<?php if ( $show_difference ) : ?>
+								<th><?php esc_html_e( 'Difference', 'turnamentmanager' ); ?></th>
+							<?php endif; ?>
 							<th><?php esc_html_e( 'Points', 'turnamentmanager' ); ?></th>
 						</tr>
 					</thead>
@@ -705,7 +714,9 @@ if ( ! class_exists( 'Admin' ) ) {
 								<td><?php echo esc_html( isset( $row['wins'] ) ? $row['wins'] : 0 ); ?></td>
 								<td><?php echo esc_html( isset( $row['draws'] ) ? $row['draws'] : 0 ); ?></td>
 								<td><?php echo esc_html( isset( $row['losses'] ) ? $row['losses'] : 0 ); ?></td>
-								<td><?php echo esc_html( isset( $row['diff'] ) ? $row['diff'] : 0 ); ?></td>
+								<?php if ( $show_difference ) : ?>
+									<td><?php echo esc_html( isset( $row['diff'] ) ? $row['diff'] : 0 ); ?></td>
+								<?php endif; ?>
 								<td><?php echo esc_html( isset( $row['points'] ) ? $row['points'] : 0 ); ?></td>
 							</tr>
 						<?php endforeach; ?>

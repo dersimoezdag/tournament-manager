@@ -184,6 +184,7 @@
 }
 
 .turnamentmanager-match-board {
+	position: relative;
 	display: flex;
 	align-items: flex-start;
 	gap: 32px;
@@ -191,7 +192,30 @@
 	padding: 0 0 1.5rem;
 }
 
+.turnamentmanager-match-connectors {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.turnamentmanager-match-connector {
+	fill: none;
+	stroke: var(--tm-flow-card);
+	stroke-width: 4;
+	stroke-linecap: square;
+	stroke-linejoin: round;
+}
+
+.turnamentmanager-match-connector.is-path-highlight {
+	stroke: var(--tm-flow-accent);
+}
+
 .turnamentmanager-match-round {
+	position: relative;
+	z-index: 1;
 	flex: 0 0 225px;
 	min-width: 225px;
 }
@@ -224,13 +248,7 @@
 }
 
 .turnamentmanager-match-card:not(.is-bye)::after {
-	content: "";
-	position: absolute;
-	top: 50%;
-	right: -32px;
-	width: 32px;
-	border-top: 4px solid var(--tm-flow-card);
-	transform: translateY(-50%);
+	display: none;
 }
 
 .turnamentmanager-match-round:last-child .turnamentmanager-match-card::after {
@@ -282,6 +300,21 @@
 
 .turnamentmanager-match-team.is-winner .turnamentmanager-match-team-name {
 	font-weight: 700;
+}
+
+.turnamentmanager-match-card.is-path-highlight {
+	box-shadow: 0 0 0 2px var(--tm-flow-accent);
+}
+
+.turnamentmanager-match-team.is-path-highlight {
+	background: var(--tm-flow-accent) !important;
+	color: #fff !important;
+	font-weight: 700;
+}
+
+.turnamentmanager-match-card.is-path-highlight::before,
+.turnamentmanager-match-card.is-path-highlight::after {
+	border-top-color: var(--tm-flow-accent);
 }
 
 .turnamentmanager-match-card.is-bye {
@@ -352,8 +385,7 @@
 	}
 
 	.turnamentmanager-match-card:not(.is-bye)::after {
-		right: -24px;
-		width: 24px;
+		display: none;
 	}
 
 	.turnamentmanager-match-card-grid {

@@ -72,6 +72,8 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			wp_register_style( 'turnamentmanager-style', plugins_url( '../../css/main.css', __FILE__ ), array(), TURNAMENTMANAGER_VERSION );
 			wp_enqueue_style( 'turnamentmanager-style' );
 			wp_add_inline_style( 'turnamentmanager-style', $this->get_frontend_color_css() );
+			wp_register_script( 'turnamentmanager-frontend', plugins_url( '../../js/frontend.js', __FILE__ ), array(), TURNAMENTMANAGER_VERSION, true );
+			wp_enqueue_script( 'turnamentmanager-frontend' );
 		}
 
 		/**
@@ -88,6 +90,30 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 
 			$scores = Match_Builder::get_match_scores( $match );
 			return is_numeric( $scores['one'] ) && is_numeric( $scores['two'] );
+		}
+
+		/**
+		 * Checks whether any table match has numeric scores.
+		 *
+		 * @param array $view Built match view.
+		 *
+		 * @return bool
+		 */
+		private function has_scored_table_matches( $view ) {
+			foreach ( isset( $view['rounds'] ) && is_array( $view['rounds'] ) ? $view['rounds'] : array() as $round ) {
+				if ( ! isset( $round['type'] ) || ! in_array( $round['type'], array( 'round_robin', 'swiss', 'league_round' ), true ) ) {
+					continue;
+				}
+
+				foreach ( isset( $round['matches'] ) && is_array( $round['matches'] ) ? $round['matches'] : array() as $match ) {
+					$scores = Match_Builder::get_match_scores( $match );
+					if ( is_numeric( $scores['one'] ) && is_numeric( $scores['two'] ) ) {
+						return true;
+					}
+				}
+			}
+
+			return false;
 		}
 
 		/**
@@ -171,6 +197,7 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 			$competitors    = isset( $view['competitors'] ) ? $view['competitors'] : array();
 			$standings      = isset( $view['standings'] ) && is_array( $view['standings'] ) ? $view['standings'] : array();
 			$scoring_mode   = isset( $view['scoring_mode'] ) && 'wins' === $view['scoring_mode'] ? 'wins' : 'points';
+			$show_difference = $this->has_scored_table_matches( $view );
 			$byes_by_round  = array();
 			$has_standings  = false;
 
@@ -220,7 +247,9 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				$html .= '<th>' . esc_html__( 'Wins', 'turnamentmanager' ) . '</th>';
 				$html .= '<th>' . esc_html__( 'Draws', 'turnamentmanager' ) . '</th>';
 				$html .= '<th>' . esc_html__( 'Losses', 'turnamentmanager' ) . '</th>';
-				$html .= '<th>' . esc_html__( 'Difference', 'turnamentmanager' ) . '</th>';
+				if ( $show_difference ) {
+					$html .= '<th>' . esc_html__( 'Difference', 'turnamentmanager' ) . '</th>';
+				}
 				$html .= '<th>' . esc_html__( 'Points', 'turnamentmanager' ) . '</th>';
 				$html .= '</tr></thead><tbody>';
 
@@ -232,7 +261,9 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 					$html .= '<td>' . esc_html( isset( $row['wins'] ) ? $row['wins'] : 0 ) . '</td>';
 					$html .= '<td>' . esc_html( isset( $row['draws'] ) ? $row['draws'] : 0 ) . '</td>';
 					$html .= '<td>' . esc_html( isset( $row['losses'] ) ? $row['losses'] : 0 ) . '</td>';
-					$html .= '<td>' . esc_html( isset( $row['diff'] ) ? $row['diff'] : 0 ) . '</td>';
+					if ( $show_difference ) {
+						$html .= '<td>' . esc_html( isset( $row['diff'] ) ? $row['diff'] : 0 ) . '</td>';
+					}
 					$html .= '<td>' . esc_html( isset( $row['points'] ) ? $row['points'] : 0 ) . '</td>';
 					$html .= '</tr>';
 				}
@@ -245,7 +276,18 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 				$html .= '<div class="turnamentmanager-match-board">';
 
 				foreach ( $rounds as $round_number => $round ) {
-					$html .= '<section class="turnamentmanager-match-round">';
+					$round_classes = array( 'turnamentmanager-match-round' );
+					if ( $round_number < count( $rounds ) ) {
+						$round_classes[] = 'has-next-round';
+					}
+					if ( 1 < count( $round['matches'] ) ) {
+						$round_classes[] = 'has-multiple-cards';
+					}
+					if ( isset( $round['type'] ) && 'table_cut' === $round['type'] ) {
+						$round_classes[] = 'is-selection-round';
+					}
+
+					$html .= '<section class="' . esc_attr( implode( ' ', $round_classes ) ) . '">';
 					$html .= '<h3 class="turnamentmanager-match-round-title">' . esc_html( $round['label'] ) . '</h3>';
 					$html .= '<div class="turnamentmanager-match-card-grid">';
 
@@ -271,7 +313,9 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 							$is_winner = isset( $match['winner_id'] ) && null !== $competitor_id && intval( $match['winner_id'] ) === intval( $competitor_id );
 							$name      = null !== $competitor_id && isset( $competitors[ $competitor_id ] ) ? $competitors[ $competitor_id ]['name'] : ( isset( $match[ $side . '_label' ] ) ? $match[ $side . '_label' ] : __( 'Opponent not decided', 'turnamentmanager' ) );
 
-							$html .= '<div class="turnamentmanager-match-team' . ( $is_winner ? ' is-winner' : '' ) . '">';
+							$team_attrs = null !== $competitor_id ? ' data-team-id="' . esc_attr( intval( $competitor_id ) ) . '"' : '';
+
+							$html .= '<div class="turnamentmanager-match-team' . ( $is_winner ? ' is-winner' : '' ) . '"' . $team_attrs . '>';
 							$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
 							$html .= '<span class="turnamentmanager-match-team-score">' . esc_html( '' !== $score ? $score : '-' ) . '</span>';
 							$html .= '</div>';
@@ -295,7 +339,9 @@ if ( ! class_exists( 'Shortcodes' ) ) {
 								$name = $competitors[ $slot['id'] ]['name'];
 							}
 
-							$html .= '<div class="turnamentmanager-match-team">';
+							$team_attrs = isset( $slot['id'] ) && null !== $slot['id'] ? ' data-team-id="' . esc_attr( intval( $slot['id'] ) ) . '"' : '';
+
+							$html .= '<div class="turnamentmanager-match-team"' . $team_attrs . '>';
 							$html .= '<span class="turnamentmanager-match-team-name">' . esc_html( $name ) . '</span>';
 							$html .= '</div>';
 						}
